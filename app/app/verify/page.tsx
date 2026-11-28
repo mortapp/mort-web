@@ -4,6 +4,7 @@ import { acceptGuardianInvite, createGuardianInvite, uploadVerificationEvidence 
 import { Toast } from '@/components/toast'
 import { SubmitButton } from '@/components/submit-button'
 import { VerificationUploader } from '@/components/verification-uploader'
+import { VerificationCaseReceipt } from '@/components/verification-case-receipt'
 export const dynamic = 'force-dynamic'
 
 export default async function Verify({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
@@ -11,7 +12,7 @@ export default async function Verify({ searchParams }: { searchParams?: Promise<
   const sp = await searchParams
   const [{ data: verification, error: verificationError }, { data: cases, error: casesError }] = await Promise.all([
     supabase.rpc('get_my_verification_requirements_v1'),
-    supabase.rpc('list_my_verification_cases_v1'),
+    supabase.rpc('list_my_verification_cases_v2'),
   ])
 
   const isTeen = profile?.role === 'teen'
@@ -41,28 +42,23 @@ export default async function Verify({ searchParams }: { searchParams?: Promise<
           hasPendingCase={hasPendingCase}
         />
 
-        <div className="card">
+        <section className="card" aria-labelledby="verification-receipts-title">
           <div className="card-icon-tile blue">📄</div>
-          <h3>Your verification history</h3>
-          {!!(Array.isArray(cases) && cases.length) ? (
-            <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:12}}>
-              {cases.map((c: any) => (
-                <div key={c.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,padding:'10px 14px',border:'1px solid var(--border)',borderRadius:12,background:'var(--bg-sunken)'}}>
-                  <span style={{fontSize:13,color:'var(--muted2)'}}>
-                    {c.verification_type === 'school_id' ? 'School ID' : c.verification_type === 'identity' ? 'Government ID' : c.verification_type}
-                    {c.submitted_at ? ` · submitted ${new Date(c.submitted_at).toLocaleDateString()}` : ''}
-                  </span>
-                  <Status value={c.status} />
-                </div>
-              ))}
+          <h2 id="verification-receipts-title">Your verification status</h2>
+          <p className="muted" style={{ marginTop: 6, fontSize: 13 }}>Each submission has its own private receipt. Your ID image is not shown here.</p>
+          {casesLoaded && cases.length > 0 ? (
+            <div style={{ marginTop: 12 }}>
+              {cases.map((c: any) => <VerificationCaseReceipt key={c.id} verificationCase={c} />)}
             </div>
-          ) : (
-            <p className="muted" style={{marginTop:8}}>No verification submissions yet.</p>
-          )}
-          {verification?.ok === true && (
-            <p className="muted" style={{marginTop:12}}>{verification.identity_evidence_rule}</p>
-          )}
-        </div>
+          ) : casesLoaded ? (
+            <p className="muted" style={{marginTop:12}}>No verification submissions yet. A receipt will appear here after you submit evidence.</p>
+          ) : null}
+          <div className="info-box" role="note" style={{ marginTop: 14, fontSize: 12 }}>
+            Evidence is stored privately and can be accessed only by your account and authorized MORT reviewers. It is not shown on your public profile. A verification result is a document-review status, not a safety guarantee or a standalone determination of age.
+          </div>
+          {isTeen && <p className="muted" style={{ marginTop: 10, fontSize: 12 }}>A school ID or school email does not prove age by itself.</p>}
+          {verification?.ok === true && <p className="muted" style={{marginTop:12}}>{verification.identity_evidence_rule}</p>}
+        </section>
 
         <div className="card">
           <div className="card-icon-tile">🛡️</div>

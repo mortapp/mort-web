@@ -61,3 +61,14 @@ Adult verification shipping evidence: commit `69e5c678b9529a532e7d09adb95f869230
 - [x] Run typecheck, lint, production-config/contract tests, legal verification, and production build; commit and push to `origin/main` without force-pushing; confirm the matching `mort-web` production deployment is READY before calling the teen flow live.
 
 Teen school ID shipping evidence: code commit `9846f7869656ddbc31a3bc2840b9cd6c6d6be6eb` is `READY` in Vercel production deployment `dpl_5DuepYoVnRehLWTEcHH7up3zQSV9`, with aliases `mortapp.org` and `www.mortapp.org`. Validation passed: typecheck, lint, production-config tests (43/43), legal verification, and production build.
+
+## Follow-up — verification status timeline and privacy receipt
+
+- [x] On `/app/verify`, show a per-submission receipt for the signed-in user with evidence category, submission date, review date when present, current status, and a clear timeline covering `pending`, `needs_review`, `verified`, `rejected`, and `expired`; preserve the current authenticated upload, case limits, age-band rules, guardian tools, and staff-review decisions.
+- [x] Explain that submitted evidence is private to the submitting user and authorized MORT reviewers, is not public on the profile, and that a verification status is not a safety guarantee. Never reveal evidence images, storage paths, or staff-only reviewer notes. For action-needed cases, show only a separately supplied applicant-facing message and a clear support/retry path; do not invent case-specific reasons when no message exists.
+- [x] Let authorized staff optionally write a separate applicant-facing message in the review form while keeping the existing internal reviewer note private; enforce staff-only review authorization, owner-only case access, and a bounded message length in the backend without changing existing verification status, identity, age, eligibility, school-email, evidence-storage, guardian, or review safeguards.
+- [ ] Run typecheck, lint, production-contract tests, legal verification, and production build; apply only the reviewed verification-message migration to the production backend; push the scoped application change to `origin/main` without force-pushing; confirm the exact matching `mort-web` Vercel production deployment is READY before calling the receipt live.
+
+Subscriber cosmetic rewards are deferred by user choice until the production subscription-entitlement project/table/RPC is supplied. Do not use `mort-p-backend-test` as a source for live subscriber status.
+
+Production schema evidence: the additive `20261128_verification_applicant_message` migration applied successfully to `mort p` (`jxbnrkasktbhtiujkhay`). Read-only checks confirmed the owner-filtered receipt RPC exposes only safe case fields, both v2 RPCs are denied to `anon`, and `applicant_message` is constrained to 500 characters. No case rows or evidence objects were queried.

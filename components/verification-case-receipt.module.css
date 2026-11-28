@@ -1,0 +1,42 @@
+.receipt {
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+
+.receipt:first-child { border-top: 0; padding-top: 10px; }
+.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.kicker { display: block; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.title { margin-top: 4px; font-size: 16px; }
+.status { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; max-width: 48%; padding: 5px 9px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted2); font-size: 12px; font-weight: 650; line-height: 1.3; }
+.statusDot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status_pending, .status_needs_review { color: var(--warning); border-color: var(--warning-tint); }
+.status_verified { color: var(--success); border-color: var(--success-tint); }
+.status_rejected, .status_expired { color: var(--danger); border-color: var(--danger-tint); }
+.dates { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 16px 0 18px; }
+.dates div { display: grid; gap: 2px; }
+.dates dt { color: var(--muted); font-size: 11px; }
+.dates dd { color: var(--muted2); font-size: 13px; }
+.timeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 14px 0 18px; }
+.step { position: relative; display: flex; align-items: flex-start; gap: 8px; min-width: 0; color: var(--muted); }
+.step:not(:last-child)::after { content: ''; position: absolute; top: 11px; left: 28px; right: -8px; height: 1px; background: var(--border-strong); }
+.step_done:not(:last-child)::after { background: var(--success); opacity: .55; }
+.marker { position: relative; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; flex: 0 0 22px; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--bg); color: var(--muted); font-size: 11px; font-weight: 700; }
+.step_done .marker { border-color: var(--success); background: var(--success-tint); color: var(--success); }
+.step_current .marker { border-color: var(--primary); color: var(--primary); }
+.stepCopy { position: relative; z-index: 1; display: grid; gap: 3px; min-width: 0; padding-right: 6px; background: var(--el-1); }
+.stepCopy strong { color: var(--muted2); font-size: 11px; line-height: 1.35; }
+.step_current .stepCopy strong { color: var(--text); }
+.stepCopy time { color: var(--muted); font-size: 10px; }
+.nextStep { padding: 13px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-sunken); }
+.nextStep strong { display: block; margin-bottom: 4px; color: var(--text); font-size: 13px; }
+.nextStep p, .schoolNote { color: var(--muted2); font-size: 12px; line-height: 1.55; text-wrap: pretty; }
+.supportLink { display: inline-flex; gap: 5px; margin-top: 9px; color: var(--primary-light); font-size: 12px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.schoolNote { margin-top: 10px; }
+@media (max-width: 540px) {
+  .header { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .status { max-width: 100%; }
+  .timeline { gap: 4px; }
+  .step { gap: 5px; }
+  .step:not(:last-child)::after { left: 24px; right: -4px; }
+  .stepCopy strong { font-size: 10px; }
+}

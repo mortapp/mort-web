@@ -72,7 +72,11 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
           {['pending', 'needs_review'].includes(c.status) && (
             <form action={reviewVerificationCase} className="row-actions" style={{ marginTop: 12 }}>
               <input type="hidden" name="case_id" value={c.id} />
-              <input name="note" placeholder="Reviewer note (optional)" maxLength={500} style={{ marginBottom: 8 }} />
+              <label className="small" htmlFor={`reviewer-note-${c.id}`}>Internal reviewer note (staff only)</label>
+              <textarea id={`reviewer-note-${c.id}`} name="note" placeholder="Private staff note (optional)" maxLength={500} rows={2} style={{ width: '100%', marginBottom: 8 }} />
+              <label className="small" htmlFor={`applicant-message-${c.id}`}>Message for applicant {['pending', 'needs_review'].includes(c.status) ? '(required if rejecting)' : '(optional)'}</label>
+              <textarea id={`applicant-message-${c.id}`} name="applicant_message" placeholder="Explain the next step in clear, respectful language" maxLength={500} rows={3} style={{ width: '100%', marginBottom: 8 }} />
+              <p className="muted" style={{ marginBottom: 8, fontSize: 11 }}>This message appears in the user’s private verification receipt. Do not include sensitive internal details.</p>
               <SubmitButton name="status" value="verified" size="sm" pendingLabel="Approving…">Approve</SubmitButton>
               <SubmitButton name="status" value="needs_review" variant="ghost" size="sm" pendingLabel="…">Needs review</SubmitButton>
               <SubmitButton name="status" value="rejected" variant="danger" size="sm" pendingLabel="Rejecting…">Reject</SubmitButton>

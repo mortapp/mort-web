@@ -22,36 +22,30 @@ export async function reviewVerificationCase(formData: FormData) {
   const caseId = v(formData, 'case_id')
   const status = v(formData, 'status') || ''
   const note = v(formData, 'note')
+  const applicantMessage = v(formData, 'applicant_message')
 
   if (!caseId) fail('Missing verification case id.')
   if (!(status in VERIFICATION_OUTCOMES)) fail('Invalid verification outcome.')
-
-  // Positive approvals require an explicit, case-bound document-review
-  // attestation (issue #50): the reviewer confirms they examined the uploaded
-  // evidence document. The attestation is recorded first; the gated review
-  // RPC below then consumes it — staff approval alone cannot verify.
-  if (status === 'verified') {
-    const { data: attestation, error: attestationError } = await supabase.rpc(
-      'mort_record_staff_document_review',
-      { p_case_id: caseId, p_decision: 'verified', p_note: note || null },
-    )
-    if (attestationError) fail(`Document review failed: ${attestationError.message}`)
-    if (!attestation?.ok) fail(`Document review failed: ${attestation?.code || 'rejected by backend.'}`)
+  if (note && note.length > 500) fail('Internal reviewer note must be 500 characters or fewer.')
+  if (applicantMessage && applicantMessage.length > 500) fail('Applicant message must be 500 characters or fewer.')
+  if (status === 'rejected' && (!applicantMessage || applicantMessage.length < 3)) {
+    fail('Add a clear message for the applicant before rejecting this submission.')
   }
 
-  // Staff decisions go through the guarded database function, which checks the
-  // reviewer role, enforces the minimum-age rule, updates the profile status,
-  // and writes the audit log. Clients can no longer write verification_status.
-  const { data: reviewResult, error } = await supabase.rpc('mort_review_verification_case', {
+  // Staff decisions go through the guarded database function. It records a
+  // case-bound document attestation for approvals, then the existing review
+  // RPC enforces provider evidence, age, consistency, expiry, and audit checks.
+  const { data: reviewResult, error } = await supabase.rpc('mort_review_verification_case_v2', {
     p_case_id: caseId,
     p_status: status,
     p_note: note || null,
     p_expires_at: null,
+    p_applicant_message: applicantMessage || null,
   })
 
   if (error) fail(`Verification review failed: ${error.message}`)
-  if (reviewResult?.ok !== true) {
-    fail(`Verification review failed: ${reviewResult?.message || reviewResult?.code || 'the backend rejected the decision.'}`)
+  if (String(reviewResult).toLowerCase() !== caseId.toLowerCase()) {
+    fail('Verification review returned an unexpected result. Refresh the queue and try again.')
   }
   redirect('/app/admin?message=' + encodeURIComponent(VERIFICATION_OUTCOMES[status]))
 }
