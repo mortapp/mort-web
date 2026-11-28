@@ -85,6 +85,12 @@ export default async function Onboarding({ searchParams }: { searchParams?: Prom
               <p><strong>Teen accounts (ages 13–17)</strong> require a verified school email address on an approved school domain.</p>
               <p>For identity review, provide a current school-issued photo ID when your school issues one. If your school does not issue a photo ID, MORT can accept official enrollment confirmation or direct verification from a school administrator.</p>
               <p className="muted">A school ID or school email does not prove age by itself. Submit your school evidence through account verification on the Verify page — MORT staff review each submission and update your status. Do not email identity documents to MORT support.</p>
+              <div className="verification-requirements-cta">
+                <Link href="/app/verify" className="btn primary">
+                  {['pending', 'needs_review', 'approved', 'verified'].includes(String(profile?.verification_status || '').toLowerCase()) ? 'View verification status' : 'Upload school ID'}
+                </Link>
+                <span className="field-hint">Use your school ID, computer camera or files, or switch to your phone.</span>
+              </div>
             </>
           ) : (
             <>

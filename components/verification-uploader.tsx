@@ -135,6 +135,7 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
   const fileInputRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const isSchoolEvidence = verificationType === 'school_id'
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraOpening, setCameraOpening] = useState(false)
   const [cameraMessage, setCameraMessage] = useState('')
@@ -301,11 +302,9 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
 
     const selectedFiles = Array.from(event.currentTarget.files || [])
     if (!selectedFiles.length) return
-    if (selectedFiles.length > (isAdult ? 2 : 1)) {
+    if (selectedFiles.length > 2) {
       clearFileInput()
-      setProcessingMessage(isAdult
-        ? 'Choose one file or two image files (front first, then back).'
-        : 'Choose one file.')
+      setProcessingMessage('Choose one file or two image files (front first, then back).')
       return
     }
 
@@ -362,17 +361,16 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
   return (
     <form action={action} className="card form verification-uploader">
       <div className="card-icon-tile"><Icon name="shield" /></div>
-      <h3>{isAdult ? 'Adult identity evidence' : 'Teen identity evidence'}</h3>
+      <h3>{isAdult ? 'Adult identity evidence' : 'Teen school ID evidence'}</h3>
       <p className="verification-uploader-description">
         {isAdult
           ? 'Upload a valid, unexpired government-issued photo ID (driver license, state ID, or passport). MORT staff review every submission.'
-          : 'Upload a current school-issued photo ID, or official enrollment confirmation if your school has no photo ID. MORT staff review every submission.'}
+          : 'Upload a current school-issued photo ID. If your school does not issue a photo ID, upload official enrollment confirmation instead. A school ID or school email does not prove age by itself. MORT staff review every submission.'}
       </p>
       <input type="hidden" name="verification_type" value={verificationType} />
 
-      {isAdult && (
-        <div className="verification-capture-tools">
-          <p className="eyebrow">CHOOSE HOW TO ADD YOUR ID</p>
+      <div className="verification-capture-tools">
+          <p className="eyebrow">{isSchoolEvidence ? 'ADD YOUR SCHOOL ID' : 'CHOOSE HOW TO ADD YOUR ID'}</p>
           <p className="field-hint">Your camera stays off until you choose Use computer camera. Captures stay on this device until you submit.</p>
           <div className="verification-camera-actions">
             {!cameraOpen ? (
@@ -386,7 +384,7 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
               </button>
             ) : (
               <div className="verification-camera-panel">
-                <video ref={videoRef} className="verification-live-preview" autoPlay muted playsInline aria-label="Live camera preview of your ID" />
+                <video ref={videoRef} className="verification-live-preview" autoPlay muted playsInline aria-label={`Live camera preview of your ${isSchoolEvidence ? 'school ID' : 'ID'}`} />
                 <div className="verification-camera-actions">
                   <button type="button" className="btn primary" onClick={capturePhoto}>
                     Capture {captureSide} side
@@ -409,21 +407,20 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
           {cameraMessage && <p className="verification-inline-error" role="alert">{cameraMessage}</p>}
           {previewUrl && capturedPhotos.length > 0 && (
             <div className="verification-capture-preview">
-              <img src={previewUrl} alt="Local preview of the ID photo prepared for upload" />
+              <img src={previewUrl} alt={`Local preview of the ${isSchoolEvidence ? 'school ID' : 'ID'} photo prepared for upload`} />
             </div>
           )}
-        </div>
-      )}
+      </div>
 
       <label className="verification-file-label" htmlFor="verification-evidence-file">
-        {isAdult ? 'Choose from your computer' : 'Choose a file'}
+        {isAdult ? 'Choose from your computer' : 'Choose school ID or school evidence from your computer'}
         <input
           ref={fileInputRef}
           id="verification-evidence-file"
           name="evidence"
           type="file"
           accept={accept}
-          multiple={isAdult}
+          multiple
           required
           disabled={processing || cameraOpening}
           onChange={(event) => void handleFileChange(event)}
@@ -431,7 +428,9 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
         />
       </label>
       <p id="verification-file-hint" className="field-hint">
-        JPG, PNG, WebP, HEIC, or PDF · up to 10 MB. For a two-sided ID, choose front first and back second; images are combined on this device. A multi-page PDF can be selected as one file.
+        {isSchoolEvidence
+          ? 'School ID or official enrollment evidence · JPG, PNG, WebP, HEIC, or PDF up to 10 MB. For a two-sided school ID, choose front first and back second; images are combined on this device. A multi-page PDF can be selected as one file.'
+          : 'JPG, PNG, WebP, HEIC, or PDF · up to 10 MB. For a two-sided ID, choose front first and back second; images are combined on this device. A multi-page PDF can be selected as one file.'}
       </p>
       <p id="verification-file-status" className="verification-file-status" aria-live="polite">
         {processing ? 'Combining images on this device…' : selectedLabel}
@@ -450,7 +449,7 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
       ) : null}
       <p className="muted verification-private-note">Do not email identity documents to MORT support. Uploads go to a private bucket only you and MORT reviewers can access.</p>
 
-      {isAdult && <PhoneVerificationQr />}
+      <PhoneVerificationQr />
     </form>
   )
 }

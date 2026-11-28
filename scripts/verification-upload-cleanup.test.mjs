@@ -38,7 +38,7 @@ test('adults can reach the private uploader from onboarding and account navigati
   assert.match(appShell, /href: '\/app\/verify', icon: 'shield', label: 'Identity verification'/)
 })
 
-test('adult camera is click-to-start, stops tracks, and keeps file import as its fallback', () => {
+test('identity camera is click-to-start, stops tracks, and keeps file import as its fallback', () => {
   assert.match(uploader, /navigator\.mediaDevices\?\.getUserMedia/)
   assert.match(uploader, /window\.isSecureContext/)
   assert.match(uploader, /onClick=\{\(\) => void openCamera\('front'\)\}/)
@@ -63,4 +63,21 @@ test('server action accepts bucket-supported WebP and refuses uncombined multi-f
   assert.match(action, /formData\.getAll\('evidence'\)/)
   assert.match(action, /evidenceFiles\.length > 1/)
   assert.match(action, /MAX_BYTES = 10 \* 1024 \* 1024/)
+})
+
+test('teens can open school-ID verification directly from onboarding without removing school rules', () => {
+  assert.match(onboarding, /<strong>Teen accounts \(ages 13–17\)<\/strong>[\s\S]*?verified school email address/)
+  assert.match(onboarding, /school-issued photo ID[\s\S]*?official enrollment confirmation/)
+  assert.match(onboarding, /href="\/app\/verify"[\s\S]*?Upload school ID/)
+})
+
+test('teen school IDs support optional camera capture, two-sided local composition, files, and phone handoff', () => {
+  assert.match(uploader, /verificationType === 'school_id'/)
+  assert.match(uploader, /Teen school ID evidence/)
+  assert.match(uploader, /A school ID or school email does not prove age by itself/)
+  assert.match(uploader, /multiple\s+required/)
+  assert.match(uploader, /School ID or official enrollment evidence/)
+  assert.match(uploader, /<PhoneVerificationQr \/>/)
+  assert.match(uploader, /navigator\.mediaDevices\?\.getUserMedia/)
+  assert.match(uploader, /Choose one file or two image files \(front first, then back\)/)
 })
