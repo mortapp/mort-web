@@ -36,7 +36,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   // Support-ticket storage/review is not present in the verified production schema.
   // Do not issue a query against a nonexistent table or imply tickets are loaded.
   const tickets: any[] = []
-  const ticketsError = null
+  const ticketsError = new Error('Support inbox is not configured')
 
   const signedUrls: Record<string, string> = {}
   let proofStorageIssue: string | null = proofError?.message || null
