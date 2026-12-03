@@ -135,26 +135,10 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   )
 
   const ticketsContent = (
-    <>
-      {ticketsError && (
-        <div className="warning-box" style={{ marginBottom: 16 }}>
-          <strong>Support inbox is not configured</strong>
-          <p style={{ marginTop: 6, fontSize: 13 }}>The production schema has no support-ticket table. No ticket query is attempted and no support records are displayed.</p>
-        </div>
-      )}
-      {ticketsError ? null : !tickets?.length ? (
-        <p style={{ fontSize: 13 }}>No tickets submitted.</p>
-      ) : (
-        <div className="grid two">
-          {tickets.map((t: any) => (
-            <AdminReviewCard key={t.id} icon="🎧" iconColor="rose" title={t.subject} subtitle={new Date(t.created_at).toLocaleString()} meta={`user ${(t.requester_id || '').slice(0, 8)}…`} status={t.status}>
-              <p className="muted" style={{ marginTop: 10 }}>Status changes are unavailable until the production support-review RPC is deployed.</p>
-              <a href={`/app/support/${t.id}`} className="btn ghost sm" style={{ marginTop: 8, display: 'inline-flex' }}>Open thread</a>
-            </AdminReviewCard>
-          ))}
-        </div>
-      )}
-    </>
+    <div className="warning-box" role="status">
+      <strong>Support inbox is not configured</strong>
+      <p style={{ marginTop: 6, fontSize: 13 }}>The verified production schema has no support-ticket table or staff support-review workflow. No ticket query is attempted and no support records are displayed.</p>
+    </div>
   )
 
   const userList = Array.isArray(users) ? users : []
