@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { requestPasswordGuard } from "../lib/password-guard.mjs";
 
 test("missing public configuration fails closed without a request", async () => {
