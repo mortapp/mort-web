@@ -5,12 +5,44 @@ import { createClient } from '@/lib/supabase/server'
 import { getSiteUrlFromHeaders, safeNext } from '@/lib/site-url'
 import { ensureProfile, sanitizeRole } from '@/lib/auth'
 import { isLeakedPassword, LEAKED_PASSWORD_MESSAGE } from '@/lib/leaked-password'
+import { requestPasswordGuard } from '@/lib/password-guard.mjs'
+import type { User } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { createGoogleSignupState, GOOGLE_SIGNUP_COOKIE, GOOGLE_SIGNUP_COOKIE_PATH } from '@/lib/google-signup-state.mjs'
 
 const GENERIC_SIGNIN_FAILURE = 'Sign-in could not be completed. Check your email and password. If verification is required, check your inbox for a link.'
 const GENERIC_SIGNUP_FAILURE = 'We could not create this account. Check your details or sign in if you already have an account.'
 const GENERIC_PASSWORD_RESET_MESSAGE = 'If an account matches that email, a password reset link will be sent. Check your inbox shortly.'
+
+const PASSWORD_GUARD_MESSAGES: Record<string, string> = {
+  password_required: 'Enter a password.',
+  password_too_short: 'Use at least 12 characters.',
+  password_too_long: 'Use a password no longer than 72 UTF-8 bytes.',
+  password_invalid_characters: 'Remove control characters from your password.',
+  password_complexity_required: 'Use uppercase, lowercase, a number, and a symbol.',
+  password_contains_email: 'Do not include your email address in your password.',
+  leaked_password_compromised: LEAKED_PASSWORD_MESSAGE,
+  leaked_password_check_unavailable: 'Password safety checks are temporarily unavailable. Try again shortly.',
+  rate_limited: 'Too many attempts. Wait before trying again.',
+  password_guard_unconfigured: 'MORT password security is not configured yet. Try again later.',
+  password_guard_unavailable: 'MORT password security is temporarily unavailable. Try again later.',
+  password_guard_unexpected_response: 'MORT password security returned an unexpected response. Try again later.',
+  authentication_required: 'Sign in again before changing your password.',
+  MORT_DOB_REQUIRED: 'Enter your date of birth to create a MORT account.',
+  MORT_MINIMUM_AGE_REQUIRED: 'MORT is only available to people age 13 or older.',
+}
+function passwordGuardMessage(code: string) {
+  return PASSWORD_GUARD_MESSAGES[code] || 'Password security could not complete this request. Try again later.'
+}
+function passwordGuardEnabled() {
+  return process.env.MORT_PASSWORD_GUARD_ENABLED === 'true'
+}
+function passwordGuardConfig() {
+  return {
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+    publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
+  }
+}
 
 function msg(path: string, message: string): never { redirect(`${path}${path.includes('?') ? '&' : '?'}message=${encodeURIComponent(message)}`) }
 
@@ -49,7 +81,34 @@ export async function signUp(formData: FormData) {
   const displayName = String(formData.get('display_name') || '').trim()
   const next = safeNext(String(formData.get('next') || ''), '/app/teen/jobs')
   const safeSignupPath = `/signup?next=${encodeURIComponent(next)}`
-  if (!email || password.length < 6) msg(safeSignupPath, 'Use an email and password with at least 6 characters.')
+  if (!email || password.length < 12) msg(safeSignupPath, 'Use an email and a password with at least 12 characters.')
+  if (passwordGuardEnabled()) {
+    const guarded = await requestPasswordGuard({
+      ...passwordGuardConfig(),
+      action: 'signup',
+      payload: {
+        email,
+        password,
+        date_of_birth: dob,
+        display_name: displayName,
+        role,
+        redirect_to: redirectTo,
+      },
+    })
+    if (!guarded.ok) msg(safeSignupPath, passwordGuardMessage(guarded.code))
+    const session = guarded.auth?.session
+    if (session?.access_token && session.refresh_token) {
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      })
+      if (sessionError) msg(safeSignupPath, GENERIC_SIGNUP_FAILURE)
+      if (guarded.auth?.user) await ensureProfile(supabase, guarded.auth.user as User, role)
+      revalidatePath('/', 'layout')
+      redirect(onboardingPath)
+    }
+    msg(`/login?next=${encodeURIComponent(next)}`, 'Check your email and click the verification link to activate your MORT account.')
+  }
   // Leaked-password protection (HaveIBeenPwned k-anonymity, checked before
   // the password is ever sent to Supabase Auth).
   if (await isLeakedPassword(password)) msg(safeSignupPath, LEAKED_PASSWORD_MESSAGE)
@@ -157,7 +216,30 @@ export async function sendPasswordReset(formData: FormData) {
 export async function updatePassword(formData: FormData) {
   const supabase = await createClient()
   const password = String(formData.get('password') || '')
-  if (password.length < 6) msg('/update-password', 'Password must be at least 6 characters.')
+  if (password.length < 12) msg('/update-password', 'Use at least 12 characters.')
+  if (passwordGuardEnabled()) {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session?.access_token) msg('/login?next=/update-password', 'Sign in again before changing your password.')
+    const guarded = await requestPasswordGuard({
+      ...passwordGuardConfig(),
+      action: 'update_password',
+      payload: { password },
+      accessToken: session.access_token,
+    })
+    if (!guarded.ok) msg('/update-password', passwordGuardMessage(guarded.code))
+    const updatedSession = guarded.auth?.session
+    if (updatedSession?.access_token && updatedSession.refresh_token) {
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: updatedSession.access_token,
+        refresh_token: updatedSession.refresh_token,
+      })
+      if (sessionError) {
+        await supabase.auth.signOut().catch(() => {})
+        msg('/login', 'Password updated. Sign in again with your new password.')
+      }
+    }
+    msg('/app/profile', 'Password updated.')
+  }
   if (await isLeakedPassword(password)) msg('/update-password', LEAKED_PASSWORD_MESSAGE)
   const { error } = await supabase.auth.updateUser({ password })
   if (error) msg('/update-password', error.message)
