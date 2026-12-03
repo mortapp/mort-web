@@ -24,9 +24,9 @@ Do not enable this flag until the production baseline is reconciled, the migrati
 
 The repository already contains a mature support architecture and migration history. Do not create a second incompatible ticket schema. Recover and reconcile the canonical support migration chain, including its support tables, RLS policies, internal staff authorization, human queue/assignment, audit events, chatbot conversations, evidence, knowledge base, retention, and RPC contracts.
 
-The deployed Edge Function source has a server-only `SUPPORT_SCHEMA_READY` gate that defaults closed unless explicitly set to `true`. Keep it unset/false until the canonical support schema and RPCs are present and validated. Internal support operations also require the dedicated `support_internal_authorize()` RPC.
+The integration Edge Function source has a server-only `SUPPORT_SCHEMA_READY` gate that defaults closed unless explicitly set to `true`. That guard is **not present in the currently deployed production Edge Function source**. The deployed `support-create-ticket`, `support-chat`, `support-escalate`, `support-admin-copilot`, `support-upload-authorize`, and `support-retention-cleanup` shared runtime still attempts the legacy support RPC flow and calls `public.support_internal_authorize()`, which is absent from the live database. Do not describe production support Edge Functions as fail-closed or operational. Keep the integration guard in place and deploy it only after the canonical schema/RPC chain has been restored and reviewed.
 
-The website therefore shows an email fallback to `support@mortapp.org` and performs no query against missing ticket tables. Do not add a website support feature flag until its data contract is restored and mapped to the existing backend. Do not expose support flags through `NEXT_PUBLIC_*`.
+The integration website branch shows an email fallback to `support@mortapp.org` and performs no query against missing ticket tables. The currently deployed website `main` source is also stale: its user Support page queries `public.support_tickets`, and its admin page queries `public.support_tickets` as well. Those queries fail against the live schema. The current integration PR removes the unsupported queries and displays the fallback, but this change has **not** been merged or deployed. Do not add a website support feature flag until its data contract is restored and mapped to the existing backend. Do not expose support flags through `NEXT_PUBLIC_*`.
 
 ## Required deployment order
 
@@ -46,6 +46,8 @@ Before support is enabled for real users, approve the support retention schedule
 ## Current state
 
 - Report-review source and UI are present but gated pending database application and verification.
-- Website support-ticket UI/actions/queries are intentionally absent until the canonical support backend is restored.
+- Website integration support-ticket UI/actions/queries are intentionally absent until the canonical support backend is restored.
+- Production website `main` still queries the missing `support_tickets` table in both the user Support page and admin dashboard; PR #48 removes those queries, but is not merged/deployed.
 - The production support tables and `support_internal_authorize()` RPC are currently absent from the live catalog.
+- Production support Edge Functions do not yet include the integration source's `SUPPORT_SCHEMA_READY` guard; their deployed runtime calls the absent authorization RPC.
 - No production migration, production deployment, support secret change, payment activation, or identity-document intake is authorized by this document.
