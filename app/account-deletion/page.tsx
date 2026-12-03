@@ -129,7 +129,7 @@ export default async function AccountDeletion({ searchParams }: { searchParams: 
       <section aria-labelledby="deletion-help">
         <h2 id="deletion-help">Retention and help</h2>
         <p>MORT may retain restricted records needed for safety, fraud prevention, disputes or legal obligations. See the <Link href="/legal/privacy">MORT Privacy Policy</Link>.</p>
-        <p>If you cannot access your account email, you can request help from <a href="mailto:support@mortapp.org?subject=MORT%20account%20deletion">MORT Support</a>. Do not send passwords or identity documents by email.</p>
+        <p>If you cannot access your account email, you can request help from <a href="mailto:privacy@mortapp.org?subject=MORT%20account%20deletion%20request">MORT Support</a>. Do not send passwords or identity documents by email.</p>
       </section>
     </AuthShell>
   )
