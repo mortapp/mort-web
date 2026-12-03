@@ -21,10 +21,9 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     { count: jobsCount, error: jobsError },
     { data: needsHelpPings, error: safetyPingsError },
     { data: proofUploads, error: proofError },
-    { data: tickets, error: ticketsError },
   ] = await Promise.all([
     supabase.from('verification_cases').select('id,user_id,verification_type,status,evidence_path,submitted_at,reviewed_at,reviewer_note').order('created_at', { ascending: false }).limit(50),
-    supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(50),
+    supabase.from('safety_reports').select('id,reporter_id,reported_user_id,category,description,status,severity,immediate_danger,created_at,assigned_to').order('created_at', { ascending: false }).limit(50),
     // Emails live in auth.users (not client-readable); the admin-gated
     // RPC returns profiles joined with their account email.
     supabase.rpc('mort_admin_list_users_v1'),
@@ -32,8 +31,12 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     supabase.from('jobs').select('id', { count: 'exact', head: true }),
     supabase.from('safety_pings').select('*').eq('status', 'needs_help').order('created_at', { ascending: false }).limit(10),
     supabase.from('proof_uploads').select('*').order('created_at', { ascending: false }).limit(20),
-    supabase.from('support_tickets').select('*').order('created_at', { ascending: false }).limit(30),
   ])
+
+  // Support-ticket storage/review is not present in the verified production schema.
+  // Do not issue a query against a nonexistent table or imply tickets are loaded.
+  const tickets: any[] = []
+  const ticketsError = null
 
   const signedUrls: Record<string, string> = {}
   let proofStorageIssue: string | null = proofError?.message || null
@@ -91,10 +94,10 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     <div className="grid two">
       {reportsError && <div className="warning-box" role="alert">Reports could not be loaded. Refresh and try again.</div>}
       {!reportsError && !reports?.length && <p style={{ fontSize: 13 }}>No reports filed.</p>}
-      {!reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Reports are view-only: production has no staff report-review RPC.</div>}
+      {!reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Reports are currently read-only. Staff status changes remain disabled until the audited review RPC migration is deployed.</div>}
       {(reports || []).map((r: any) => (
-        <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.reason} subtitle={r.details} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
-          <p className="muted" style={{ marginTop: 10 }}>Read-only: the production backend does not currently expose a staff report-status RPC.</p>
+        <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.category} subtitle={r.description} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
+          <p className="muted" style={{ marginTop: 10 }}>Severity: {r.severity} · Immediate danger: {r.immediate_danger ? 'Yes' : 'No'}. Status changes are disabled pending the audited staff-review RPC.</p>
         </AdminReviewCard>
       ))}
     </div>
@@ -135,8 +138,8 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     <>
       {ticketsError && (
         <div className="warning-box" style={{ marginBottom: 16 }}>
-          <strong>⚠️ Support tables aren&apos;t set up yet</strong>
-          <p style={{ marginTop: 6, fontSize: 13 }}>{ticketsError.message}</p>
+          <strong>Support inbox is not configured</strong>
+          <p style={{ marginTop: 6, fontSize: 13 }}>The production schema has no support-ticket table. No ticket query is attempted and no support records are displayed.</p>
         </div>
       )}
       {ticketsError ? null : !tickets?.length ? (
@@ -223,7 +226,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
 
   return (
     <div className={`${styles.dashboard} mort-admin-dashboard`}>
-      <PageHeaderWithActions title="Admin HQ" eyebrow="Moderation" description="Review verifications and activation requests; reports and support items are read-only until staff-write RPCs are available." />
+      <PageHeaderWithActions title="Admin HQ" eyebrow="Moderation" description="Review verification cases, safety reports and activation requests. Support tickets are not configured in the production schema." />
       <Toast message={sp?.error || sp?.message} variant={sp?.error ? 'error' : 'default'} />
       {safetyPingsError && <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>Safety pings could not be loaded; the dashboard may be incomplete.</div>}
 
