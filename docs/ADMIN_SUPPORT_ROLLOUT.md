@@ -1,35 +1,51 @@
 # Admin review and support rollout gates
 
-These features are implemented in the integration branch but remain disabled until their database migrations are approved, applied, and verified.
+These capabilities are intentionally split because the production database currently contains the safety-report table but does not contain the support-ticket/chatbot tables required by the existing MORT support service.
 
-## Server-only environment flags
+## Safety report review
 
-Both flags default to disabled when unset. Do not expose them through `NEXT_PUBLIC_*`.
+Server-only flag: `MORT_ADMIN_REPORT_REVIEW_ENABLED`
 
-| Flag | Required database migration | Enable only after |
-|---|---|---|
-| `MORT_ADMIN_REPORT_REVIEW_ENABLED` | `20261203230000_admin_safety_report_review_rpc.sql` | The staff-only report RPC is present, execute grants are limited to authenticated callers, active staff checks pass, and status/severity changes write audit records atomically |
-| `MORT_SUPPORT_TICKETS_ENABLED` | `20261203233000_support_ticket_workflow.sql` | Ticket tables, RLS, read-only client grants, owner isolation, staff-only internal notes, caller-bound RPCs, rate limits, and audit logging pass regression tests |
+Required migration: `20261203230000_admin_safety_report_review_rpc.sql` in mobile PR #148.
 
-The admin UI and server actions both enforce these flags. A missing or unset flag prevents table queries and mutations; the browser cannot override the server-side gate.
+The admin report-review UI and server action remain disabled unless the flag is exactly `true`. The backend RPC must be deployed and independently verified first:
+
+- The public RPC is `SECURITY INVOKER`.
+- Only authenticated callers may execute it.
+- The private mutation checks the caller's active admin/moderator role.
+- Status and severity are validated server-side.
+- A required reason and before/after audit record are written atomically with the report change.
+
+Do not enable this flag until the production baseline is reconciled, the migration has been applied through the reviewed release process, and RPC grants/role checks/audit behavior pass on an isolated production-shaped replica.
+
+## Support tickets and MORT Guide
+
+**In-app website support remains disabled.** The active production schema currently has none of the following core support tables: `support_conversations`, `support_messages`, `support_tickets`, `support_ticket_messages`, `support_user_preferences`, or `support_kb_documents`.
+
+The repository already contains a mature support architecture and migration history. Do not create a second incompatible ticket schema. Recover and reconcile the canonical support migration chain, including its support tables, RLS policies, internal staff authorization, human queue/assignment, audit events, chatbot conversations, evidence, knowledge base, retention, and RPC contracts.
+
+The deployed Edge Function source has a server-only `SUPPORT_SCHEMA_READY` gate that defaults closed unless explicitly set to `true`. Keep it unset/false until the canonical support schema and RPCs are present and validated. Internal support operations also require the dedicated `support_internal_authorize()` RPC.
+
+The website therefore shows an email fallback to `support@mortapp.org` and performs no query against missing ticket tables. Do not add a website support feature flag until its data contract is restored and mapped to the existing backend. Do not expose support flags through `NEXT_PUBLIC_*`.
 
 ## Required deployment order
 
-1. Reconcile the complete production migration baseline. Do not apply these migrations while the production-replica baseline is incomplete or its function fingerprint differs.
-2. Review the exact SQL migration files and run the database regression suite against an isolated production-shaped replica.
-3. Apply the approved database migrations through the normal reviewed release process.
-4. Verify the deployed RPC signatures, RLS policies, grants, owner isolation, staff authorization, and audit events.
-5. Only then set the corresponding server-only Vercel environment flag and redeploy the website.
-6. Run synthetic teen, adult, admin, and moderator smoke tests. Confirm requesters cannot read other tickets or internal notes and cannot update ticket or report rows directly.
+1. Reconcile the complete production migration baseline. Do not apply a support migration or enable any support endpoint while the production-replica baseline is incomplete or its function fingerprint differs.
+2. Recover the canonical support migration source files from protected history/backup and compare their dependencies with the current production schema. Do not guess migration bodies or recreate tables in parallel.
+3. Replay the reviewed migrations on an isolated production-shaped replica. Validate ticket ownership, private messages/internal notes, staff assignments, moderator/admin permissions, evidence authorization, rate limits, audit events, retention, and chatbot safety behavior.
+4. Apply the approved support migration set through the normal reviewed release process.
+5. Verify the deployed support Edge Functions, RPC signatures, Storage policies, grants, and owner/staff isolation.
+6. Only then set the server-only Edge Function `SUPPORT_SCHEMA_READY=true` and redeploy the affected Edge Functions.
+7. For report review, independently apply and verify its migration before enabling `MORT_ADMIN_REPORT_REVIEW_ENABLED=true`.
+8. Run synthetic teen, adult, admin, and moderator smoke tests. Confirm guardians cannot read a teen's private support conversation, requesters cannot read another user's ticket or internal notes, and direct client writes are denied.
 
-## Support handling constraints
+## Operational prerequisites
 
-- No ticket attachments or identity-document uploads are supported by this workflow.
-- Users are warned not to submit passwords, full payment details, or identity-document images.
-- Internal staff notes are not visible to requesters.
-- Ticket reads are restricted to the requester and active staff; direct client writes are revoked and all writes go through guarded RPCs.
-- A support retention schedule, staff response SLA, escalation owner, and moderation playbook must be approved before enabling the inbox for real users.
+Before support is enabled for real users, approve the support retention schedule, staff response SLA, escalation owner, moderation playbook, on-call coverage, and safety incident workflow. No ticket attachment or identity-document collection is enabled by this website fallback.
 
 ## Current state
 
-The code and migration sources are present in the consolidated integration PRs. Neither environment flag should be enabled until the database baseline is reconciled and the migrations are independently validated. No production migration, production deployment, payment activation, or identity-document intake is authorized by this document.
+- Report-review source and UI are present but gated pending database application and verification.
+- Website support-ticket UI/actions/queries are intentionally absent until the canonical support backend is restored.
+- The production support tables and `support_internal_authorize()` RPC are currently absent from the live catalog.
+- No production migration, production deployment, support secret change, payment activation, or identity-document intake is authorized by this document.
