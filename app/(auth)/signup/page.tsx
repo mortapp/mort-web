@@ -4,6 +4,7 @@ import { signUp, signInWithGoogle } from '@/app/(auth)/actions'
 import { AuthShell } from '@/components/auth-shell'
 import { Toast } from '@/components/toast'
 import { SubmitButton } from '@/components/submit-button'
+import { DateOfBirthAgeInput } from '@/components/date-of-birth-age-input'
 
 function requestedDestination(value: string | undefined) {
   return value === '/app' || value?.startsWith('/app/') ? value : '/app/teen/jobs'
@@ -82,11 +83,8 @@ export default async function Signup({ searchParams }: { searchParams?: Promise<
             </label>
           </div>
         </fieldset>
-        <label>
-          Date of birth
-          <input name="date_of_birth" type="date" autoComplete="bday" required max={minimumEligibleDob()} />
-        </label>
-        <p className="muted">Your date of birth confirms your age: people ages 13–17 enter as teens; adults 18+ can use the adult or guardian path.</p>
+        <DateOfBirthAgeInput name="date_of_birth" max={minimumEligibleDob()} label="Date of birth" />
+        <p className="muted">Your calculated age determines the correct account path: people ages 13–17 enter as teens; adults 18+ can use the adult or guardian path.</p>
         <label>
           Display name
           <input name="display_name" autoComplete="name" required placeholder="Santiago, Mike, Keke..." />

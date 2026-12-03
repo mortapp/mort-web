@@ -49,7 +49,8 @@ test('web onboarding preserves all four server-defined steps and legal clickwrap
   assert.match(form, /requires_electronic_signature/)
   assert.match(form, /Guardian Mode is optional/)
   assert.match(form, /name="teen_summary_viewed"/)
-  assert.match(form, /function isAdultDateOfBirth/)
+  assert.match(form, /calculateAgeFromDateOfBirth\(dateOfBirth\)/)
+  assert.match(form, /calculatedAge >= 18/)
   assert.match(form, /Adult account type/)
   assert.match(form, /name="city"[^>]*required/)
   assert.match(form, /name="state"[^>]*required/)
@@ -92,9 +93,13 @@ test('pending and incomplete accounts cannot reach role dashboards', () => {
 
 test('website signup enforces the 13+ DOB screen before creating accounts', () => {
   const signup = read('../app/(auth)/signup/page.tsx')
+  const dobInput = read('../components/date-of-birth-age-input.tsx')
   const actions = read('../app/(auth)/actions.ts')
   const callback = read('../app/auth/callback/route.ts')
-  assert.match(signup, /name="date_of_birth" type="date"[^>]*required/)
+  assert.match(signup, /DateOfBirthAgeInput name="date_of_birth"/)
+  assert.match(dobInput, /name=\{name\}[\s\S]*?type="date"[\s\S]*?required/)
+  assert.match(dobInput, /Your calculated age:/)
+  assert.match(dobInput, /exact date is not shown on job listings/)
   assert.match(signup, /age 13 and older/)
   assert.match(actions, /age < 13/)
   assert.match(actions, /date_of_birth: dob/)
@@ -103,16 +108,25 @@ test('website signup enforces the 13+ DOB screen before creating accounts', () =
   assert.match(callback, /age < 13/)
 })
 
+test('account profile shows calculated age and does not render the exact DOB', () => {
+  const profile = read('../app/app/profile/page.tsx')
+  assert.match(profile, /calculateAgeFromDateOfBirth\(profile\?\.date_of_birth \|\| ''\)/)
+  assert.match(profile, /Age[\s\S]*?Calculated age/)
+  assert.match(profile, /Calculated from your private date of birth/)
+  assert.doesNotMatch(profile, /type="date" name="dob"/)
+  assert.doesNotMatch(profile, /defaultValue=\{profile\?\.date_of_birth/)
+})
+
 test('signup shows teen, adult, and guardian paths plus the approved-school-email requirement before account details', () => {
   const signup = read('../app/(auth)/signup/page.tsx')
   const actions = read('../app/(auth)/actions.ts')
   const formStart = signup.indexOf('<form action={signUp}')
-  const roleChoicesEnd = signup.indexOf('<label>\n          Date of birth')
-  const dobField = signup.indexOf('name="date_of_birth"')
+  const roleChoicesEnd = signup.indexOf('</fieldset>', formStart)
+  const dobField = signup.indexOf('DateOfBirthAgeInput name="date_of_birth"')
   const displayNameField = signup.indexOf('name="display_name"')
   const emailField = signup.indexOf('name="email"')
 
-  assert.ok(formStart >= 0 && roleChoicesEnd > formStart)
+  assert.ok(formStart >= 0 && roleChoicesEnd > formStart && dobField > roleChoicesEnd)
   assert.ok(dobField > roleChoicesEnd && displayNameField > dobField && emailField > displayNameField)
   assert.match(signup, /<fieldset className="signup-path-fieldset">[\s\S]*?legend>Choose your path/)
   assert.match(signup, /name="role" value="teen" defaultChecked=\{role === 'teen'\}/)

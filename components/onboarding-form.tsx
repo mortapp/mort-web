@@ -10,6 +10,7 @@ import {
 } from '@/app/app/actions'
 import { MortSocialLinks } from '@/components/mort-social-links'
 import { SubmitButton } from '@/components/submit-button'
+import { calculateAgeFromDateOfBirth } from '@/lib/age'
 
 type Requirement = {
   document_key: string
@@ -41,15 +42,6 @@ const transport = [
   ['rideshare', 'Rideshare'],
 ]
 
-function isAdultDateOfBirth(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
-  const [year, month, day] = value.split('-').map(Number)
-  const today = new Date()
-  let age = today.getFullYear() - year
-  if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age -= 1
-  return age >= 18
-}
-
 function selectAllRequiredAcknowledgements(event: MouseEvent<HTMLButtonElement>) {
   const acknowledgements = event.currentTarget.form?.querySelectorAll<HTMLInputElement>(
     'input[name="accepted_version_ids"][required], input[name="teen_summary_viewed"][required]'
@@ -67,7 +59,7 @@ const stepTitle: Record<string, string> = {
   review: 'Review and finish',
 }
 const stepDescription: Record<string, string> = {
-  account: 'Your date of birth determines which account options appear.',
+  account: 'MORT keeps your birth date for eligibility and shows your calculated age.',
   work_preferences: 'Only the work preferences for your account type appear here.',
   safety_support: 'Choose a notification preference and review available support.',
   review: 'Check your details and read any required current documents.',
@@ -82,7 +74,8 @@ export function OnboardingForm({
   legalAvailable,
 }: Props) {
   const [dateOfBirth, setDateOfBirth] = useState(profile?.date_of_birth || '')
-  const adultByDob = isAdultDateOfBirth(dateOfBirth)
+  const calculatedAge = calculateAgeFromDateOfBirth(dateOfBirth)
+  const adultByDob = calculatedAge !== null && calculatedAge >= 18
   const currentStep = stepOrder.includes(step) ? step : 'account'
   const currentStepIndex = stepOrder.indexOf(currentStep)
   const currentStepNumber = currentStepIndex + 1
@@ -147,7 +140,7 @@ export function OnboardingForm({
         <form action={saveOnboardingAccount} className="form">
           <div className="card">
             <h3>Account details</h3>
-            <p>Your date of birth determines your account type. Adult and Guardian options appear only when your date of birth indicates you are 18 or older. Your date of birth cannot be changed through profile settings after it is saved.</p>
+            <p>Your date of birth determines your account type. Adult and Guardian options appear only when your calculated age is 18 or older. MORT uses your birth date for eligibility; the exact date is not shown on job listings. It cannot be changed through profile settings after it is saved.</p>
             <div className="grid two">
               <label>Display name
                 <input name="display_name" defaultValue={profile?.display_name || ''} minLength={2} maxLength={80} required />
@@ -157,6 +150,7 @@ export function OnboardingForm({
               </label>
               <label>Date of birth
                 <input type="date" name="dob" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} required />
+                <span className="field-hint" aria-live="polite">{calculatedAge === null ? 'Your age will appear here.' : `Your calculated age: ${calculatedAge}`}</span>
               </label>
               {adultByDob && (
                 <>

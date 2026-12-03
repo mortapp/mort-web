@@ -2,6 +2,7 @@ import { requireUser } from '@/lib/auth'
 import { PageHeaderWithActions, Status, XPBar, BadgeRow } from '@/components/ui'
 import { Toast } from '@/components/toast'
 import { AppearanceCard } from '@/components/appearance-card'
+import { calculateAgeFromDateOfBirth } from '@/lib/age'
 export const dynamic = 'force-dynamic'
 
 function getLevelInfo(xp: number) {
@@ -17,6 +18,7 @@ export default async function Profile({ searchParams }: { searchParams?: Promise
   const sp = await searchParams
   const xp = profile?.xp_points || 0
   const lvl = getLevelInfo(xp)
+  const calculatedAge = calculateAgeFromDateOfBirth(profile?.date_of_birth || '')
 
   const badges = [
     { icon: '🐕', label: 'Dog Walker', earned: false },
@@ -64,8 +66,9 @@ export default async function Profile({ searchParams }: { searchParams?: Promise
               <input name="state" defaultValue={profile?.region || ''} placeholder="IN" readOnly />
             </label>
             <label>
-              Date of birth
-              <input type="date" name="dob" defaultValue={profile?.date_of_birth || ''} readOnly />
+              Age
+              <input value={calculatedAge === null ? 'Not available' : `${calculatedAge} years`} readOnly aria-label="Calculated age" />
+              <span className="field-hint">Calculated from your private date of birth.</span>
             </label>
             <label>
               Role
