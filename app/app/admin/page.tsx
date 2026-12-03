@@ -15,7 +15,8 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   const { supabase } = await requireRole(['admin'])
   // Server-only flags keep admin writes and support queries closed until their DB migrations are deployed.
   const reportReviewEnabled = process.env.MORT_ADMIN_REPORT_REVIEW_ENABLED === 'true'
-  // The support schema is queried only after its DB migration is deployed and approved.\n  const supportEnabled = process.env.MORT_SUPPORT_TICKETS_ENABLED === 'true'
+  // The support schema is queried only after its DB migration is deployed and approved.
+  const supportEnabled = process.env.MORT_SUPPORT_TICKETS_ENABLED === 'true'
   const supportTicketsQuery = supportEnabled
     ? supabase.from('support_tickets').select('id,requester_id,subject,category,description,status,priority,assigned_to,created_at,updated_at,last_message_at').order('last_message_at', { ascending: false }).limit(50)
     : Promise.resolve({ data: [], error: null })
