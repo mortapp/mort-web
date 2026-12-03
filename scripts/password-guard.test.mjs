@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { requestPasswordGuard } from "../lib/password-guard.mjs";
 
 test("missing public configuration fails closed without a request", async () => {
@@ -96,4 +98,13 @@ test("network and malformed-response failures fail closed", async () => {
     fetchImpl: async () => new Response("not-json", { status: 200 }),
   });
   assert.deepEqual(malformed, { ok: false, code: "password_guard_unexpected_response" });
+});
+
+test("web signup and password updates use the server guard when enabled", () => {
+  const source = readFileSync(new URL("../app/(auth)/actions.ts", import.meta.url), "utf8");
+  assert.match(source, /MORT_PASSWORD_GUARD_ENABLED === 'true'/);
+  assert.match(source, /action: 'signup'/);
+  assert.match(source, /action: 'update_password'/);
+  assert.match(source, /requestPasswordGuard\(/);
+  assert.match(source, /if \(passwordGuardEnabled\(\)\)/);
 });
