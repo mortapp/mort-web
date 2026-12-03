@@ -3,6 +3,7 @@
 import { useState, type MouseEvent } from 'react'
 
 import {
+  acceptTeenPledge,
   completeOnboarding,
   saveOnboardingAccount,
   saveOnboardingSafety,
@@ -31,6 +32,7 @@ interface Props {
   requirements: Requirement[]
   legalDocuments: Record<string, string>
   legalAvailable: boolean
+  teenPledge: any
 }
 
 const categories = ['Yard work', 'Pet care', 'Tutoring', 'Cleaning', 'Tech help', 'Errands']
@@ -72,6 +74,7 @@ export function OnboardingForm({
   requirements,
   legalDocuments,
   legalAvailable,
+  teenPledge,
 }: Props) {
   const [dateOfBirth, setDateOfBirth] = useState(profile?.date_of_birth || '')
   const calculatedAge = calculateAgeFromDateOfBirth(dateOfBirth)
@@ -245,7 +248,34 @@ export function OnboardingForm({
       )}
 
       {currentStep === 'review' && (
-        <form action={completeOnboarding} className="form">
+        <>
+          {role === 'teen' && (
+            <div className="card">
+              <h3>MORT Teen Pledge</h3>
+              <p>This pledge is recorded separately from MORT’s Terms, Community Guidelines, and Safety Rules. It does not guarantee safety or replace help from a trusted adult or emergency services.</p>
+              {teenPledge?.ok === true && teenPledge.required === true && teenPledge.pledge ? (
+                <>
+                  <p className="muted">Version {teenPledge.pledge.version_label}</p>
+                  <pre className="legal-content">{teenPledge.pledge.content_markdown}</pre>
+                  {teenPledge.accepted === true ? (
+                    <p className="notice" role="status">Accepted. MORT recorded this pledge version separately from legal-document acceptance.</p>
+                  ) : (
+                    <form action={acceptTeenPledge} className="form">
+                      <label className="choice">
+                        <input type="checkbox" name="affirmative" value="true" required />
+                        I agree to follow the MORT Teen Pledge.
+                      </label>
+                      <input type="hidden" name="pledge_version_id" value={teenPledge.pledge.version_id} />
+                      <SubmitButton size="lg" pendingLabel="Recording pledge…">Accept Teen Pledge</SubmitButton>
+                    </form>
+                  )}
+                </>
+              ) : (
+                <div className="notice" role="alert">The current Teen Pledge could not be loaded. Refresh the page before continuing; no acceptance has been recorded.</div>
+              )}
+            </div>
+          )}
+          <form action={completeOnboarding} className="form">
           <input type="hidden" name="revision" value={revision} />
           <div className="card">
             <h3>Review your setup</h3>
@@ -304,10 +334,11 @@ export function OnboardingForm({
             )}
             <p className="muted">Browsing does not count as acceptance. Each required acknowledgement is an explicit action.</p>
           </div>
-          {legalAvailable && (
+          {legalAvailable && (role !== 'teen' || teenPledge?.accepted === true) && (
             <SubmitButton size="lg" pendingLabel="Recording acknowledgements…">Finish setup</SubmitButton>
           )}
-        </form>
+          </form>
+        </>
       )}
       </div>
     </div>

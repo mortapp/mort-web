@@ -26,6 +26,11 @@ function fail(path: string, code: string) {
     school_email_required: 'Teen accounts require an email on an approved school domain. Sign up with your school email.',
     school_email_verification_required: 'Verify your email before continuing.',
     onboarding_revision_conflict: 'Your setup changed in another session. Reload and try again.',
+    teen_pledge_affirmative_required: 'Review the MORT Teen Pledge and actively confirm it before continuing.',
+    teen_pledge_required: 'Accept the current MORT Teen Pledge before finishing setup.',
+    teen_pledge_unavailable: 'The MORT Teen Pledge is not available right now. Your account has not been changed; refresh and try again.',
+    teen_pledge_version_changed: 'The Teen Pledge changed. Review the current version and accept it again.',
+    teen_role_age_mismatch: 'MORT could not confirm that this is an eligible teen account. Contact MORT support before continuing.',
     published_legal_acceptance_required: 'Review and accept every required current MORT document.',
     electronic_signature_text_required: 'Type your name to sign the required document.',
     affirmative_checkbox_required: 'Confirm each required document before finishing.',
@@ -126,10 +131,39 @@ export async function saveOnboardingSafety(formData: FormData) {
   redirect('/app/onboarding?message=Safety preferences saved.')
 }
 
+export async function acceptTeenPledge(formData: FormData) {
+  const { supabase, profile } = await requireAuthenticatedUser()
+  if (profile?.role !== 'teen') redirect('/app/onboarding?message=The Teen Pledge is only for teen accounts.')
+  if (val(formData, 'affirmative') !== 'true') fail('/app/onboarding', 'teen_pledge_affirmative_required')
+
+  const versionId = val(formData, 'pledge_version_id')
+  if (!versionId) fail('/app/onboarding', 'teen_pledge_version_changed')
+
+  const { data, error } = await supabase.rpc('submit_my_teen_pledge_v1', {
+    p_version_id: versionId,
+    p_platform: 'web',
+    p_app_version: '1.0.0',
+  })
+  if (error || data?.ok !== true) {
+    fail('/app/onboarding', String(data?.code || error?.message || 'teen_pledge_unavailable'))
+  }
+
+  revalidatePath('/app/onboarding')
+  redirect('/app/onboarding?message=Teen Pledge recorded separately from MORT’s legal documents.')
+}
+
 export async function completeOnboarding(formData: FormData) {
   const { supabase, profile } = await requireAuthenticatedUser()
   if (profile?.role === 'admin') redirect('/app/admin')
   if (profile?.onboarding_completed_at) redirect('/app/onboarding?message=Your setup is already complete.')
+
+  if (profile?.role === 'teen') {
+    const { data: pledgeStatus, error: pledgeError } = await supabase.rpc('get_my_teen_pledge_status_v1')
+    if (pledgeError || pledgeStatus?.ok !== true) fail('/app/onboarding', 'teen_pledge_unavailable')
+    if (pledgeStatus.required === true && pledgeStatus.accepted !== true) {
+      fail('/app/onboarding', 'teen_pledge_required')
+    }
+  }
 
   const { data: legal, error: legalError } = await supabase.rpc('get_my_legal_requirements')
   if (legalError || legal?.ok !== true) {

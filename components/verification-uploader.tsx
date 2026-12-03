@@ -29,7 +29,6 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   png: 'image/png',
   webp: 'image/webp',
   heic: 'image/heic',
-  pdf: 'application/pdf',
 }
 const ALLOWED_MIME_TYPES = new Set(Object.values(MIME_BY_EXTENSION))
 const COMPOSABLE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -42,7 +41,7 @@ function normalizeEvidenceFile(file: File): File {
     : MIME_BY_EXTENSION[extension]
 
   if (!mimeType) {
-    throw new Error('Choose a JPG, PNG, WebP, HEIC image, or PDF file.')
+    throw new Error('Choose a JPG, PNG, WebP, or HEIC image file.')
   }
 
   return file.type === mimeType
@@ -84,7 +83,7 @@ async function combineImages(files: File[]): Promise<File> {
 
   try {
     if (decoded.some((image) => image.width < 1 || image.height < 1)) {
-      throw new Error('An ID image could not be read. Choose another image or a PDF.')
+      throw new Error('An ID image could not be read. Choose another image file.')
     }
 
     const maxWidth = Math.min(2000, Math.max(...decoded.map((image) => image.width)))
@@ -101,7 +100,7 @@ async function combineImages(files: File[]): Promise<File> {
     canvas.height = sizes.reduce((total, size) => total + size.height, 0) + gap * (sizes.length - 1)
 
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('Your browser could not prepare the ID images. Choose a PDF instead.')
+    if (!context) throw new Error('Your browser could not prepare the ID images. Choose a single image instead.')
 
     context.fillStyle = '#ffffff'
     context.fillRect(0, 0, canvas.width, canvas.height)
@@ -115,7 +114,7 @@ async function combineImages(files: File[]): Promise<File> {
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
-        (result) => result ? resolve(result) : reject(new Error('The ID images could not be combined. Choose a PDF instead.')),
+        (result) => result ? resolve(result) : reject(new Error('The ID images could not be combined. Choose a single image instead.')),
         'image/jpeg',
         0.86,
       )
@@ -325,7 +324,7 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
 
     if (files.length === 1) {
       if (files[0] !== selectedFiles[0] && !attachOneFile(files[0])) {
-        setProcessingMessage('This browser could not prepare the selected file. Choose a PDF or an image with a recognized file type.')
+        setProcessingMessage('This browser could not prepare the selected image. Choose an image with a recognized file type.')
         return
       }
       setSelectedLabel(selectedFiles[0].name)
@@ -334,7 +333,7 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
 
     if (files.some((file) => !COMPOSABLE_MIME_TYPES.has(file.type))) {
       clearFileInput()
-      setProcessingMessage('To submit both sides together, select two JPG, PNG, or WebP images, or choose one PDF that already contains both sides. A single HEIC file is supported.')
+      setProcessingMessage('To submit both sides together, select two JPG, PNG, or WebP images. A single HEIC image is supported.')
       return
     }
 
@@ -344,7 +343,7 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
       acceptPreparedFile(combined, 'Front and back combined on this device.')
     } catch (error) {
       clearFileInput()
-      setProcessingMessage(error instanceof Error ? error.message : 'These images could not be combined. Choose one image or a single PDF instead.')
+      setProcessingMessage(error instanceof Error ? error.message : 'These images could not be combined. Choose one image instead.')
     } finally {
       setProcessing(false)
     }
@@ -356,7 +355,7 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
     void openCamera('front')
   }
 
-  const accept = '.jpg,.jpeg,.png,.webp,.heic,.pdf,image/jpeg,image/png,image/webp,image/heic,application/pdf'
+  const accept = '.jpg,.jpeg,.png,.webp,.heic,image/jpeg,image/png,image/webp,image/heic'
 
   return (
     <form action={action} className="card form verification-uploader">
@@ -429,8 +428,8 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
       </label>
       <p id="verification-file-hint" className="field-hint">
         {isSchoolEvidence
-          ? 'School ID or official enrollment evidence · JPG, PNG, WebP, HEIC, or PDF up to 10 MB. For a two-sided school ID, choose front first and back second; images are combined on this device. A multi-page PDF can be selected as one file.'
-          : 'JPG, PNG, WebP, HEIC, or PDF · up to 10 MB. For a two-sided ID, choose front first and back second; images are combined on this device. A multi-page PDF can be selected as one file.'}
+          ? 'School ID or official enrollment evidence · JPG, PNG, WebP, or HEIC image up to 10 MB. For a two-sided school ID, choose front first and back second; images are combined on this device. MORT does not accept PDF files.'
+          : 'JPG, PNG, WebP, or HEIC image · up to 10 MB. For a two-sided ID, choose front first and back second; images are combined on this device. MORT does not accept PDF files.'}
       </p>
       <p id="verification-file-status" className="verification-file-status" aria-live="polite">
         {processing ? 'Combining images on this device…' : selectedLabel}

@@ -15,10 +15,11 @@ export default async function Onboarding({ searchParams }: { searchParams?: Prom
     return <div className="notice">Admin accounts are managed separately and do not use member onboarding.</div>
   }
 
-  const [{ data: progress }, { data: legal }, { data: verification }] = await Promise.all([
+  const [{ data: progress }, { data: legal }, { data: verification }, { data: teenPledge }] = await Promise.all([
     supabase.rpc('get_my_onboarding_progress_v2'),
     supabase.rpc('get_my_legal_requirements'),
     supabase.rpc('get_my_verification_requirements_v1'),
+    supabase.rpc('get_my_teen_pledge_status_v1'),
   ])
 
   const requirements = Array.isArray(legal?.requirements) ? legal.requirements : []
@@ -135,6 +136,7 @@ export default async function Onboarding({ searchParams }: { searchParams?: Prom
             requirements={requirements}
             legalDocuments={legalDocuments}
             legalAvailable={legal?.ok === true}
+            teenPledge={teenPledge}
           />
         </>
       )}

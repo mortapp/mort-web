@@ -11,9 +11,13 @@ const ALLOWED_TYPES: Record<string, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
   'image/heic': 'heic',
-  'application/pdf': 'pdf',
 }
 const MAX_BYTES = 10 * 1024 * 1024
+
+async function hasPdfHeader(file: File) {
+  const sample = new Uint8Array(await file.slice(0, Math.min(file.size, 1024)).arrayBuffer())
+  return new TextDecoder().decode(sample).includes('%PDF-')
+}
 
 export async function createGuardianInvite(formData?: FormData) {
   const { supabase, user } = await requireUser()
@@ -50,12 +54,15 @@ export async function uploadVerificationEvidence(formData: FormData) {
   if (!(evidenceType in { school_id: 1, identity: 1 })) {
     redirect('/app/verify?message=' + encodeURIComponent('Invalid evidence type.'))
   }
-  const ext = ALLOWED_TYPES[file.type]
-  if (!ext) {
-    redirect('/app/verify?message=' + encodeURIComponent('Upload a JPG, PNG, WebP, HEIC image or a PDF.'))
-  }
   if (file.size > MAX_BYTES) {
     redirect('/app/verify?message=' + encodeURIComponent('Files must be 10 MB or smaller.'))
+  }
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name) || await hasPdfHeader(file)) {
+    redirect('/app/verify?message=' + encodeURIComponent('MORT does not accept PDF files. Choose a JPG, PNG, WebP, or HEIC image.'))
+  }
+  const ext = ALLOWED_TYPES[file.type]
+  if (!ext) {
+    redirect('/app/verify?message=' + encodeURIComponent('Upload a JPG, PNG, WebP, or HEIC image.'))
   }
 
   const path = `${user.id}/${crypto.randomUUID()}.${ext}`

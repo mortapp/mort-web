@@ -9,6 +9,7 @@ const phoneQr = readFileSync(new URL('../components/phone-verification-qr.tsx', 
 const onboarding = readFileSync(new URL('../app/app/onboarding/page.tsx', import.meta.url), 'utf8')
 const appShell = readFileSync(new URL('../components/app-shell.tsx', import.meta.url), 'utf8')
 const migration = readFileSync(new URL('../supabase/migrations/20261115_allow_unregistered_verification_evidence_cleanup.sql', import.meta.url), 'utf8')
+const noPdfMigration = readFileSync(new URL('../supabase/migrations/20261203_no_pdf_uploads_v1.sql', import.meta.url), 'utf8')
 
 test('verification upload cleanup runs only after registration failure and uses storage removal', () => {
   assert.match(action, /if \(error \|\| !data\?\.ok\)/)
@@ -63,6 +64,23 @@ test('server action accepts bucket-supported WebP and refuses uncombined multi-f
   assert.match(action, /formData\.getAll\('evidence'\)/)
   assert.match(action, /evidenceFiles\.length > 1/)
   assert.match(action, /MAX_BYTES = 10 \* 1024 \* 1024/)
+})
+
+test('verification web upload rejects PDFs by name, MIME type, and header and offers only image formats', () => {
+  assert.match(action, /async function hasPdfHeader\(file: File\)/)
+  assert.match(action, /file\.type === 'application\/pdf'[\s\S]*?hasPdfHeader\(file\)/)
+  assert.doesNotMatch(uploader, /application\/pdf|\.pdf|Choose a PDF/i)
+  assert.match(uploader, /MORT does not accept PDF files/)
+})
+
+test('Storage migration removes PDF MIME types and blocks ordinary PDF names and metadata without removing legacy cleanup', () => {
+  assert.match(noPdfMigration, /allowed_mime_types = ARRAY\[[^\]]*image\/heic/)
+  assert.match(noPdfMigration, /allowed_mime_types = ARRAY\[[^\]]*image\/webp/)
+  assert.match(noPdfMigration, /name !~\* '\\\.pdf\$'/)
+  assert.match(noPdfMigration, /metadata->>'mimetype'[\s\S]*application\/pdf/)
+  assert.match(noPdfMigration, /private\.is_active_user\(\)/)
+  assert.match(migration, /webp\|pdf\)\$'\) then/)
+  assert.match(noPdfMigration, /byte-validating proxy plus closing direct writes is required/)
 })
 
 test('teens can open school-ID verification directly from onboarding without removing school rules', () => {
