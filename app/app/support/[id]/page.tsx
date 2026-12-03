@@ -11,6 +11,17 @@ export default async function TicketDetail({ params, searchParams }: { params: P
   const sp = await searchParams
   const { supabase, user, profile } = await requireUser()
 
+  if (process.env.MORT_SUPPORT_TICKETS_ENABLED !== 'true') {
+    return (
+      <>
+        <PageHeaderWithActions title="Support" eyebrow="Ticket unavailable">
+          <Link href="/app/support" className="btn ghost sm">← My tickets</Link>
+        </PageHeaderWithActions>
+        <div className="warning-box" role="status">In-app support tickets are not enabled yet. Contact <a href="mailto:support@mortapp.org">support@mortapp.org</a> for help.</div>
+      </>
+    )
+  }
+
   const { data: ticket, error: ticketError } = await supabase.from('support_tickets').select('*').eq('id', id).maybeSingle()
   if (ticketError || !ticket) {
     return (<><PageHeaderWithActions title="Ticket" eyebrow="Support" /><div className="error">{ticketError?.message || 'Ticket not found.'}</div></>)
