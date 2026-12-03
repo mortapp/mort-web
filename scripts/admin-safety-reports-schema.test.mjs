@@ -16,4 +16,5 @@ test('admin dashboard does not query an absent support-ticket table', () => {
   assert.doesNotMatch(page, /from\('support_tickets'\)/)
   assert.match(page, /Support inbox is not configured/)
   assert.match(page, /No ticket query is attempted/)
+  assert.match(page, /const ticketsError = new Error\('Support inbox is not configured'\)/)
 })
