@@ -2,7 +2,7 @@ import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, MetricCard, AdminReviewCard } from '@/components/ui'
 import { CountUp } from '@/components/count-up'
 import { LocalTabs } from '@/components/local-tabs'
-import { reviewRoleRequest, reviewVerificationCase } from './actions'
+import { reviewRoleRequest, reviewVerificationCase, updateReportStatus } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { Toast } from '@/components/toast'
@@ -94,10 +94,37 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     <div className="grid two">
       {reportsError && <div className="warning-box" role="alert">Reports could not be loaded. Refresh and try again.</div>}
       {!reportsError && !reports?.length && <p style={{ fontSize: 13 }}>No reports filed.</p>}
-      {!reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Reports are currently read-only. Staff status changes remain disabled until the audited review RPC migration is deployed.</div>}
+      {!reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Every status or severity change requires a staff reason and is written to the audit log.</div>}
       {(reports || []).map((r: any) => (
         <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.category} subtitle={r.description} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
-          <p className="muted" style={{ marginTop: 10 }}>Severity: {r.severity} · Immediate danger: {r.immediate_danger ? 'Yes' : 'No'}. Status changes are disabled pending the audited staff-review RPC.</p>
+          <p className="muted" style={{ marginTop: 10 }}>Severity: {r.severity} · Immediate danger: {r.immediate_danger ? 'Yes' : 'No'}.</p>
+          <form action={updateReportStatus} className="row-actions" style={{ marginTop: 12 }}>
+            <input type="hidden" name="report_id" value={r.id} />
+            <div className="grid two" style={{ gap: 10 }}>
+              <div>
+                <label className="small" htmlFor={`report-status-${r.id}`}>Status</label>
+                <select id={`report-status-${r.id}`} name="status" defaultValue={r.status} required>
+                  <option value="open">Open</option>
+                  <option value="triaged">Triaged</option>
+                  <option value="investigating">Investigating</option>
+                  <option value="resolved">Resolved</option>
+                  <option value="dismissed">Dismissed</option>
+                </select>
+              </div>
+              <div>
+                <label className="small" htmlFor={`report-severity-${r.id}`}>Severity</label>
+                <select id={`report-severity-${r.id}`} name="severity" defaultValue={r.severity} required>
+                  <option value="low">Low</option>
+                  <option value="normal">Normal</option>
+                  <option value="high">High</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </div>
+            </div>
+            <label className="small" htmlFor={`report-reason-${r.id}`}>Staff decision reason (required)</label>
+            <textarea id={`report-reason-${r.id}`} name="reason" minLength={10} maxLength={1000} rows={2} required placeholder="Explain the moderation decision for the audit log." style={{ width: '100%', marginBottom: 8 }} />
+            <SubmitButton>Save report review</SubmitButton>
+          </form>
         </AdminReviewCard>
       ))}
     </div>
