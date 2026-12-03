@@ -81,6 +81,8 @@ export async function signUp(formData: FormData) {
   const displayName = String(formData.get('display_name') || '').trim()
   const next = safeNext(String(formData.get('next') || ''), '/app/teen/jobs')
   const safeSignupPath = `/signup?next=${encodeURIComponent(next)}`
+  const onboardingPath = `/app/onboarding?next=${encodeURIComponent(next)}`
+  const redirectTo = `${await getSiteUrlFromHeaders()}/auth/callback?next=${encodeURIComponent(onboardingPath)}`
   if (!email || password.length < 12) msg(safeSignupPath, 'Use an email and a password with at least 12 characters.')
   if (passwordGuardEnabled()) {
     const guarded = await requestPasswordGuard({
@@ -113,8 +115,6 @@ export async function signUp(formData: FormData) {
   // the password is ever sent to Supabase Auth).
   if (await isLeakedPassword(password)) msg(safeSignupPath, LEAKED_PASSWORD_MESSAGE)
 
-  const onboardingPath = `/app/onboarding?next=${encodeURIComponent(next)}`
-  const redirectTo = `${await getSiteUrlFromHeaders()}/auth/callback?next=${encodeURIComponent(onboardingPath)}`
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
