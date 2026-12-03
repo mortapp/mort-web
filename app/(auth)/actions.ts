@@ -97,7 +97,7 @@ export async function signUp(formData: FormData) {
         redirect_to: redirectTo,
       },
     })
-    if (!guarded.ok) msg(safeSignupPath, passwordGuardMessage(guarded.code))
+    if (guarded.ok === false) msg(safeSignupPath, passwordGuardMessage(guarded.code))
     const session = guarded.auth?.session
     if (session?.access_token && session.refresh_token) {
       const { error: sessionError } = await supabase.auth.setSession({
@@ -226,7 +226,7 @@ export async function updatePassword(formData: FormData) {
       payload: { password },
       accessToken: session.access_token,
     })
-    if (!guarded.ok) msg('/update-password', passwordGuardMessage(guarded.code))
+    if (guarded.ok === false) msg('/update-password', passwordGuardMessage(guarded.code))
     const updatedSession = guarded.auth?.session
     if (updatedSession?.access_token && updatedSession.refresh_token) {
       const { error: sessionError } = await supabase.auth.setSession({
