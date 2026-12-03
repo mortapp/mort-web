@@ -13,6 +13,11 @@ export const dynamic = 'force-dynamic'
 export default async function Admin({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const sp = await searchParams
   const { supabase } = await requireRole(['admin'])
+  const reportReviewEnabled = process.env.MORT_ADMIN_REPORT_REVIEW_ENABLED === 'true'
+  const supportEnabled = process.env.MORT_SUPPORT_TICKETS_ENABLED === 'true'
+  const supportTicketsQuery = supportEnabled
+    ? supabase.from('support_tickets').select('id,requester_id,subject,category,description,status,priority,assigned_to,created_at,updated_at,last_message_at').order('last_message_at', { ascending: false }).limit(50)
+    : Promise.resolve({ data: [], error: null })
 
   const [
     { data: verifications, error: verificationsError },
@@ -33,7 +38,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     supabase.from('jobs').select('id', { count: 'exact', head: true }),
     supabase.from('safety_pings').select('*').eq('status', 'needs_help').order('created_at', { ascending: false }).limit(10),
     supabase.from('proof_uploads').select('*').order('created_at', { ascending: false }).limit(20),
-    supabase.from('support_tickets').select('id,requester_id,subject,category,description,status,priority,assigned_to,created_at,updated_at,last_message_at').order('last_message_at', { ascending: false }).limit(50),
+    supportTicketsQuery,
   ])
 
   const signedUrls: Record<string, string> = {}
@@ -57,7 +62,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   const ticketIds = (tickets || []).map((ticket: any) => ticket.id)
   let supportMessages: any[] = []
   let supportMessagesError: string | null = null
-  if (ticketIds.length) {
+  if (supportEnabled && ticketIds.length) {
     const { data, error } = await supabase
       .from('support_ticket_messages')
       .select('id,ticket_id,sender_id,body,is_internal,created_at')
@@ -112,37 +117,40 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     <div className="grid two">
       {reportsError && <div className="warning-box" role="alert">Reports could not be loaded. Refresh and try again.</div>}
       {!reportsError && !reports?.length && <p style={{ fontSize: 13 }}>No reports filed.</p>}
-      {!reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Every status or severity change requires a staff reason and is written to the audit log.</div>}
+      {!reportReviewEnabled && !reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Report-review controls are disabled until the audited database migration is deployed and MORT_ADMIN_REPORT_REVIEW_ENABLED is enabled.</div>}
+      {reportReviewEnabled && !reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Every status or severity change requires a staff reason and is written to the audit log.</div>}
       {(reports || []).map((r: any) => (
         <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.category} subtitle={r.description} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
           <p className="muted" style={{ marginTop: 10 }}>Severity: {r.severity} · Immediate danger: {r.immediate_danger ? 'Yes' : 'No'}.</p>
-          <form action={updateReportStatus} className="row-actions" style={{ marginTop: 12 }}>
-            <input type="hidden" name="report_id" value={r.id} />
-            <div className="grid two" style={{ gap: 10 }}>
-              <div>
-                <label className="small" htmlFor={`report-status-${r.id}`}>Status</label>
-                <select id={`report-status-${r.id}`} name="status" defaultValue={r.status} required>
-                  <option value="open">Open</option>
-                  <option value="triaged">Triaged</option>
-                  <option value="investigating">Investigating</option>
-                  <option value="resolved">Resolved</option>
-                  <option value="dismissed">Dismissed</option>
-                </select>
+          {reportReviewEnabled ? (
+            <form action={updateReportStatus} className="row-actions" style={{ marginTop: 12 }}>
+              <input type="hidden" name="report_id" value={r.id} />
+              <div className="grid two" style={{ gap: 10 }}>
+                <div>
+                  <label className="small" htmlFor={`report-status-${r.id}`}>Status</label>
+                  <select id={`report-status-${r.id}`} name="status" defaultValue={r.status} required>
+                    <option value="open">Open</option>
+                    <option value="triaged">Triaged</option>
+                    <option value="investigating">Investigating</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="dismissed">Dismissed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="small" htmlFor={`report-severity-${r.id}`}>Severity</label>
+                  <select id={`report-severity-${r.id}`} name="severity" defaultValue={r.severity} required>
+                    <option value="low">Low</option>
+                    <option value="normal">Normal</option>
+                    <option value="high">High</option>
+                    <option value="critical">Critical</option>
+                  </select>
+                </div>
               </div>
-              <div>
-                <label className="small" htmlFor={`report-severity-${r.id}`}>Severity</label>
-                <select id={`report-severity-${r.id}`} name="severity" defaultValue={r.severity} required>
-                  <option value="low">Low</option>
-                  <option value="normal">Normal</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
-                </select>
-              </div>
-            </div>
-            <label className="small" htmlFor={`report-reason-${r.id}`}>Staff decision reason (required)</label>
-            <textarea id={`report-reason-${r.id}`} name="reason" minLength={10} maxLength={1000} rows={2} required placeholder="Explain the moderation decision for the audit log." style={{ width: '100%', marginBottom: 8 }} />
-            <SubmitButton>Save report review</SubmitButton>
-          </form>
+              <label className="small" htmlFor={`report-reason-${r.id}`}>Staff decision reason (required)</label>
+              <textarea id={`report-reason-${r.id}`} name="reason" minLength={10} maxLength={1000} rows={2} required placeholder="Explain the moderation decision for the audit log." style={{ width: '100%', marginBottom: 8 }} />
+              <SubmitButton>Save report review</SubmitButton>
+            </form>
+          ) : <p className="muted" style={{ marginTop: 10 }}>Staff status changes are temporarily disabled.</p>}
         </AdminReviewCard>
       ))}
     </div>
@@ -181,9 +189,10 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
 
   const ticketsContent = (
     <div className="grid two">
-      {ticketsError && <div className="warning-box" role="alert">Support tickets could not be loaded. The support schema may not be deployed yet.</div>}
-      {supportMessagesError && <div className="warning-box" role="alert">{supportMessagesError}</div>}
-      {!ticketsError && !tickets?.length && <p style={{ fontSize: 13 }}>No support tickets have been submitted.</p>}
+      {!supportEnabled && <div className="warning-box" role="status">The support inbox is disabled until the support database migration is deployed and MORT_SUPPORT_TICKETS_ENABLED is enabled. No support-table query is attempted.</div>}
+      {supportEnabled && ticketsError && <div className="warning-box" role="alert">Support tickets could not be loaded. Refresh and try again.</div>}
+      {supportEnabled && supportMessagesError && <div className="warning-box" role="alert">{supportMessagesError}</div>}
+      {supportEnabled && !ticketsError && !tickets?.length && <p style={{ fontSize: 13 }}>No support tickets have been submitted.</p>}
       {(tickets || []).map((t: any) => {
         const ticketMessages = [...(messagesByTicket.get(t.id) || [])].reverse()
         return (
