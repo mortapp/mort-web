@@ -6,6 +6,7 @@ import { getSiteUrlFromHeaders, safeNext } from '@/lib/site-url'
 import { ensureProfile, sanitizeRole } from '@/lib/auth'
 import { isLeakedPassword, LEAKED_PASSWORD_MESSAGE } from '@/lib/leaked-password'
 import { requestPasswordGuard } from '@/lib/password-guard.mjs'
+import { evaluatePasswordPolicy } from '@/lib/password-policy.mjs'
 import type { User } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { createGoogleSignupState, GOOGLE_SIGNUP_COOKIE, GOOGLE_SIGNUP_COOKIE_PATH } from '@/lib/google-signup-state.mjs'
@@ -83,7 +84,9 @@ export async function signUp(formData: FormData) {
   const safeSignupPath = `/signup?next=${encodeURIComponent(next)}`
   const onboardingPath = `/app/onboarding?next=${encodeURIComponent(next)}`
   const redirectTo = `${await getSiteUrlFromHeaders()}/auth/callback?next=${encodeURIComponent(onboardingPath)}`
-  if (!email || password.length < 12) msg(safeSignupPath, 'Use an email and a password with at least 12 characters.')
+  if (!email) msg(safeSignupPath, 'Enter a valid email address.')
+  const signupPolicy = evaluatePasswordPolicy(password, email)
+  if (signupPolicy.ok === false) msg(safeSignupPath, passwordGuardMessage(signupPolicy.code))
   if (passwordGuardEnabled()) {
     const guarded = await requestPasswordGuard({
       ...passwordGuardConfig(),
@@ -216,7 +219,8 @@ export async function sendPasswordReset(formData: FormData) {
 export async function updatePassword(formData: FormData) {
   const supabase = await createClient()
   const password = String(formData.get('password') || '')
-  if (password.length < 12) msg('/update-password', 'Use at least 12 characters.')
+  const updatePolicy = evaluatePasswordPolicy(password)
+  if (updatePolicy.ok === false) msg('/update-password', passwordGuardMessage(updatePolicy.code))
   if (passwordGuardEnabled()) {
     const { data: { session } } = await supabase.auth.getSession()
     if (!session?.access_token) msg('/login?next=/update-password', 'Sign in again before changing your password.')
