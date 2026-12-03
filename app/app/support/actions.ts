@@ -18,6 +18,9 @@ const TICKET_PRIORITIES = ['low', 'normal', 'high', 'urgent']
 
 export async function createSupportTicket(formData: FormData) {
   const { supabase } = await requireUser()
+  if (process.env.MORT_SUPPORT_TICKETS_ENABLED !== 'true') {
+    ticketError('In-app support tickets are not enabled yet. Contact support@mortapp.org for help.')
+  }
   const subject = v(formData, 'subject') || ''
   const category = v(formData, 'category') || ''
   const description = v(formData, 'description') || ''
@@ -61,6 +64,9 @@ export async function createSupportTicket(formData: FormData) {
 
 export async function replyToTicket(formData: FormData) {
   const { supabase } = await requireUser()
+  if (process.env.MORT_SUPPORT_TICKETS_ENABLED !== 'true') {
+    ticketError('In-app support replies are not enabled yet. Contact support@mortapp.org for help.')
+  }
   const ticketId = v(formData, 'ticket_id') || ''
   const body = v(formData, 'body') || ''
 
@@ -97,6 +103,9 @@ export async function replyToTicket(formData: FormData) {
 
 export async function updateSupportTicketStatus(formData: FormData) {
   const { supabase } = await requireRole(['admin'])
+  if (process.env.MORT_SUPPORT_TICKETS_ENABLED !== 'true') {
+    redirect('/app/admin?error=' + encodeURIComponent('Support review is disabled until the support database migration is deployed and approved.'))
+  }
   const ticketId = v(formData, 'ticket_id') || ''
   const status = v(formData, 'status') || ''
   const priority = v(formData, 'priority') || ''
