@@ -11,7 +11,7 @@ export default async function UpdatePassword({ searchParams }: { searchParams?: 
     <AuthShell
       kicker="Account access"
       title="Choose a new password."
-      description="Use at least six characters and store the new password somewhere safe."
+      description="Use at least 12 characters with uppercase, lowercase, a number, and a symbol."
       bullets={[
         { icon: '🔒', text: 'Your new password is saved only after submission succeeds' },
         { icon: '✓', text: 'You’ll return to your profile when the update is complete' },
@@ -23,7 +23,7 @@ export default async function UpdatePassword({ searchParams }: { searchParams?: 
       </div>
       <Toast message={sp?.message} />
       <form action={updatePassword} className="form">
-        <label>New password<input name="password" type="password" autoComplete="new-password" required minLength={6} placeholder="At least 6 characters" /></label>
+        <label>New password<input name="password" type="password" autoComplete="new-password" required minLength={12} placeholder="12+ characters, upper/lowercase, number and symbol" /></label>
         <SubmitButton full size="lg" pendingLabel="Updating password…">Save new password</SubmitButton>
       </form>
       <div className="auth-form-footer"><p><Link href="/login">Back to sign in</Link></p></div>

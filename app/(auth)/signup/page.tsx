@@ -99,7 +99,7 @@ export default async function Signup({ searchParams }: { searchParams?: Promise<
         </label>
         <label>
           Password
-          <input name="password" type="password" autoComplete="new-password" required minLength={6} placeholder="At least 6 characters" />
+          <input name="password" type="password" autoComplete="new-password" required minLength={12} placeholder="12+ characters, upper/lowercase, number and symbol" />
         </label>
         <SubmitButton full size="lg" pendingLabel="Creating account…">Create free account</SubmitButton>
       </form>
