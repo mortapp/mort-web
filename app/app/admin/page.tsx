@@ -3,7 +3,6 @@ import { PageHeaderWithActions, Status, MetricCard, AdminReviewCard } from '@/co
 import { CountUp } from '@/components/count-up'
 import { LocalTabs } from '@/components/local-tabs'
 import { reviewRoleRequest, reviewVerificationCase, updateReportStatus } from './actions'
-import { updateSupportTicketStatus } from '../support/actions'
 import { SubmitButton } from '@/components/submit-button'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { Toast } from '@/components/toast'
@@ -15,11 +14,6 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   const { supabase } = await requireRole(['admin'])
   // Server-only flags keep admin writes and support queries closed until their DB migrations are deployed.
   const reportReviewEnabled = process.env.MORT_ADMIN_REPORT_REVIEW_ENABLED === 'true'
-  // The support schema is queried only after its DB migration is deployed and approved.
-  const supportEnabled = process.env.MORT_SUPPORT_TICKETS_ENABLED === 'true'
-  const supportTicketsQuery = supportEnabled
-    ? supabase.from('support_tickets').select('id,requester_id,subject,category,description,status,priority,assigned_to,created_at,updated_at,last_message_at').order('last_message_at', { ascending: false }).limit(50)
-    : Promise.resolve({ data: [], error: null })
 
   const [
     { data: verifications, error: verificationsError },
@@ -29,7 +23,6 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     { count: jobsCount, error: jobsError },
     { data: needsHelpPings, error: safetyPingsError },
     { data: proofUploads, error: proofError },
-    { data: tickets, error: ticketsError },
   ] = await Promise.all([
     supabase.from('verification_cases').select('id,user_id,verification_type,status,evidence_path,submitted_at,reviewed_at,reviewer_note').order('created_at', { ascending: false }).limit(50),
     supabase.from('safety_reports').select('id,reporter_id,reported_user_id,category,description,status,severity,immediate_danger,created_at,assigned_to').order('created_at', { ascending: false }).limit(50),
@@ -40,7 +33,6 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     supabase.from('jobs').select('id', { count: 'exact', head: true }),
     supabase.from('safety_pings').select('*').eq('status', 'needs_help').order('created_at', { ascending: false }).limit(10),
     supabase.from('proof_uploads').select('*').order('created_at', { ascending: false }).limit(20),
-    supportTicketsQuery,
   ])
 
   const signedUrls: Record<string, string> = {}
@@ -58,28 +50,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   }
 
   const openReports = (reports || []).filter((r: any) => r.status === 'open').length
-  const openTickets = (tickets || []).filter((t: any) => !['resolved', 'closed'].includes(t.status)).length
   const pendingVerifications = (verifications || []).filter((c: any) => ['pending', 'needs_review'].includes(c.status)).length
-
-  const ticketIds = (tickets || []).map((ticket: any) => ticket.id)
-  let supportMessages: any[] = []
-  let supportMessagesError: string | null = null
-  if (supportEnabled && ticketIds.length) {
-    const { data, error } = await supabase
-      .from('support_ticket_messages')
-      .select('id,ticket_id,sender_id,body,is_internal,created_at')
-      .in('ticket_id', ticketIds)
-      .order('created_at', { ascending: false })
-      .limit(200)
-    if (error) supportMessagesError = 'Ticket replies could not be loaded.'
-    else supportMessages = data || []
-  }
-  const messagesByTicket = new Map<string, any[]>()
-  for (const message of supportMessages) {
-    const current = messagesByTicket.get(message.ticket_id) || []
-    current.push(message)
-    messagesByTicket.set(message.ticket_id, current)
-  }
 
   const evidenceUrls: Record<string, string> = {}
   for (const c of verifications || []) {
@@ -190,64 +161,9 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   )
 
   const ticketsContent = (
-    <div className="grid two">
-      {!supportEnabled && <div className="warning-box" role="status">The support inbox is disabled until the support database migration is deployed and MORT_SUPPORT_TICKETS_ENABLED is enabled. No support-table query is attempted.</div>}
-      {supportEnabled && ticketsError && <div className="warning-box" role="alert">Support tickets could not be loaded. Refresh and try again.</div>}
-      {supportEnabled && supportMessagesError && <div className="warning-box" role="alert">{supportMessagesError}</div>}
-      {supportEnabled && !ticketsError && !tickets?.length && <p style={{ fontSize: 13 }}>No support tickets have been submitted.</p>}
-      {(tickets || []).map((t: any) => {
-        const ticketMessages = [...(messagesByTicket.get(t.id) || [])].reverse()
-        return (
-          <AdminReviewCard key={t.id} icon="🎧" iconColor="blue" title={t.subject} subtitle={t.category} meta={`requester ${(t.requester_id || '').slice(0, 8)}… · ${new Date(t.created_at).toLocaleString()}`} status={t.status}>
-            <p style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{t.description}</p>
-            <p className="muted" style={{ marginTop: 8 }}>Priority: {t.priority} · Last activity: {new Date(t.last_message_at).toLocaleString()}</p>
-            <div className="message-list" style={{ marginTop: 12 }}>
-              {!ticketMessages.length && <p style={{ fontSize: 12 }}>No replies yet.</p>}
-              {ticketMessages.map((m: any) => (
-                <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.sender_id === t.requester_id ? 'flex-start' : 'flex-end' }}>
-                  <div className={`message-bubble ${m.sender_id === t.requester_id ? 'theirs' : 'mine'}`}>
-                    {m.is_internal ? <strong>Internal staff note · </strong> : null}{m.body}
-                  </div>
-                  <div className="message-meta">{m.sender_id === t.requester_id ? 'Requester' : 'Staff'} · {new Date(m.created_at).toLocaleString()}</div>
-                </div>
-              ))}
-            </div>
-            <form action={updateSupportTicketStatus} className="row-actions" style={{ marginTop: 14 }}>
-              <input type="hidden" name="ticket_id" value={t.id} />
-              <div className="grid two" style={{ gap: 10 }}>
-                <div>
-                  <label className="small" htmlFor={`ticket-status-${t.id}`}>Status</label>
-                  <select id={`ticket-status-${t.id}`} name="status" defaultValue={t.status} required>
-                    <option value="open">Open</option>
-                    <option value="in_progress">In progress</option>
-                    <option value="waiting_on_user">Waiting on user</option>
-                    <option value="resolved">Resolved</option>
-                    <option value="closed">Closed</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="small" htmlFor={`ticket-priority-${t.id}`}>Priority</label>
-                  <select id={`ticket-priority-${t.id}`} name="priority" defaultValue={t.priority} required>
-                    <option value="low">Low</option>
-                    <option value="normal">Normal</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
-                </div>
-              </div>
-              <label className="small" htmlFor={`ticket-reason-${t.id}`}>Staff decision reason (required)</label>
-              <textarea id={`ticket-reason-${t.id}`} name="reason" minLength={10} maxLength={1000} rows={2} required placeholder="Reason recorded in the staff audit log." style={{ width: '100%' }} />
-              <label className="small" htmlFor={`ticket-message-${t.id}`}>Reply or internal note (optional)</label>
-              <textarea id={`ticket-message-${t.id}`} name="message" maxLength={4000} rows={3} placeholder="Leave blank if only changing status or priority." style={{ width: '100%' }} />
-              <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input type="checkbox" name="is_internal" value="true" />
-                Internal note (visible to staff only)
-              </label>
-              <SubmitButton>Save support update</SubmitButton>
-            </form>
-          </AdminReviewCard>
-        )
-      })}
+    <div className="warning-box" role="status">
+      <strong>Support inbox is not configured</strong>
+      <p style={{ marginTop: 6, fontSize: 13 }}>The active production schema does not yet contain the support-ticket and chatbot tables and RPCs used by the MORT support service. No support-table query or mutation is attempted here. Users can contact <a href="mailto:support@mortapp.org">support@mortapp.org</a>.</p>
     </div>
   )
 
@@ -338,7 +254,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
       <div className="stats">
         <MetricCard icon="✅" label="Pending verifications" value={verificationsError ? '—' : <CountUp value={pendingVerifications} />} color={pendingVerifications ? 'var(--warning)' : undefined} />
         <MetricCard icon="⚠️" label="Open reports" value={reportsError ? '—' : <CountUp value={openReports} />} color={openReports ? 'var(--danger)' : undefined} />
-        <MetricCard icon="🎧" label="Open tickets" value={supportEnabled && !ticketsError ? <CountUp value={openTickets} /> : '—'} color={supportEnabled && openTickets ? 'var(--warning)' : undefined} />
+        <MetricCard icon="🎧" label="Open tickets" value="—" />
         <MetricCard icon="💼" label="Jobs" value={jobsError ? '—' : <CountUp value={jobsCount || 0} />} />
       </div>
 
@@ -347,7 +263,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
           { key: 'verifications', label: 'Verifications', icon: '✅', badge: pendingVerifications, content: verificationsContent },
           { key: 'reports', label: 'Reports', icon: '⚠️', badge: openReports, content: reportsContent },
           { key: 'proof', label: 'Proof review', icon: '📸', content: proofContent },
-          { key: 'tickets', label: 'Support', icon: '🎧', badge: supportEnabled ? openTickets : undefined, content: ticketsContent },
+          { key: 'tickets', label: 'Support', icon: '🎧', content: ticketsContent },
           { key: 'users', label: 'Users', icon: '👤', badge: pendingRoleRequests.length, content: usersContent },
         ]}
       />
