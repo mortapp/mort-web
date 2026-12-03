@@ -2,13 +2,13 @@
 
 ## Purpose
 
-The mobile client now uses the server-enforced `password-guard` Edge Function. The web app previously checked HIBP in the server action but then called Supabase Auth directly for signup and password changes. That direct path would be rejected once the database attestation triggers are enabled.
+The Flutter release candidate has been updated to use the server-enforced `password-guard` Edge Function, but the function is not yet deployed to production. The web app previously checked HIBP in the server action but then called Supabase Auth directly for signup and password changes. That direct path would be rejected once the database attestation triggers are enabled.
 
 This PR adds the same server-side password-guard path to the web app behind a server-only feature flag.
 
 ## Rollout order
 
-1. Merge and deploy the web client with `MORT_PASSWORD_GUARD_ENABLED` unset/false. Existing signup and password-change behavior remains unchanged.
+1. Merge and deploy the web client with `MORT_PASSWORD_GUARD_ENABLED` unset/false. The web server actions still use direct Auth during this staged period, but they enforce the shared 12-character, complexity, UTF-8 byte-limit, email-exclusion, and HIBP checks locally.
 2. In production Supabase, create one cryptographically random secret of at least 32 characters in Vault as `mort_password_attestation_secret`.
 3. Configure the exact same secret as the `MORT_PASSWORD_ATTESTATION_SECRET` Edge Function secret. Do not paste it into source control, tickets, chat, or build logs.
 4. Deploy the `password-guard` Edge Function with JWT verification disabled only because its handler enforces authentication for password updates and the signup action is intentionally public.
