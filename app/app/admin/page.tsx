@@ -318,7 +318,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
 
   return (
     <div className={`${styles.dashboard} mort-admin-dashboard`}>
-      <PageHeaderWithActions title="Admin HQ" eyebrow="Moderation" description="Review verification cases, safety reports and activation requests. Support tickets are not configured in the production schema." />
+      <PageHeaderWithActions title="Admin HQ" eyebrow="Moderation" description="Review verification cases, safety reports and activation requests. Support queues remain disabled until their audited database workflow is deployed." />
       <Toast message={sp?.error || sp?.message} variant={sp?.error ? 'error' : 'default'} />
       {safetyPingsError && <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>Safety pings could not be loaded; the dashboard may be incomplete.</div>}
 
@@ -336,7 +336,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
       <div className="stats">
         <MetricCard icon="✅" label="Pending verifications" value={verificationsError ? '—' : <CountUp value={pendingVerifications} />} color={pendingVerifications ? 'var(--warning)' : undefined} />
         <MetricCard icon="⚠️" label="Open reports" value={reportsError ? '—' : <CountUp value={openReports} />} color={openReports ? 'var(--danger)' : undefined} />
-        <MetricCard icon="🎧" label="Open tickets" value={ticketsError ? '—' : <CountUp value={openTickets} />} color={openTickets ? 'var(--warning)' : undefined} />
+        <MetricCard icon="🎧" label="Open tickets" value={supportEnabled && !ticketsError ? <CountUp value={openTickets} /> : '—'} color={supportEnabled && openTickets ? 'var(--warning)' : undefined} />
         <MetricCard icon="💼" label="Jobs" value={jobsError ? '—' : <CountUp value={jobsCount || 0} />} />
       </div>
 
@@ -345,7 +345,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
           { key: 'verifications', label: 'Verifications', icon: '✅', badge: pendingVerifications, content: verificationsContent },
           { key: 'reports', label: 'Reports', icon: '⚠️', badge: openReports, content: reportsContent },
           { key: 'proof', label: 'Proof review', icon: '📸', content: proofContent },
-          { key: 'tickets', label: 'Support', icon: '🎧', badge: openTickets, content: ticketsContent },
+          { key: 'tickets', label: 'Support', icon: '🎧', badge: supportEnabled ? openTickets : undefined, content: ticketsContent },
           { key: 'users', label: 'Users', icon: '👤', badge: pendingRoleRequests.length, content: usersContent },
         ]}
       />
