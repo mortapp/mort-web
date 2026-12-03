@@ -107,3 +107,19 @@ test("web signup and password updates use the server guard when enabled", () => 
   assert.match(source, /requestPasswordGuard\(/);
   assert.match(source, /if \(passwordGuardEnabled\(\)\)/);
 });
+
+test("caller cannot override the action in the request payload", async () => {
+  let requestBody;
+  const result = await requestPasswordGuard({
+    supabaseUrl: "https://project.supabase.co",
+    publishableKey: "sb_publishable_test",
+    action: "signup",
+    payload: { action: "update_password", email: "a@example.test", password: "StrongPassword!123" },
+    fetchImpl: async (_url, init) => {
+      requestBody = JSON.parse(init.body);
+      return new Response(JSON.stringify({ ok: true, auth: { user: { id: "u1" } } }), { status: 200 });
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(requestBody.action, "signup");
+});
