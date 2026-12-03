@@ -52,6 +52,9 @@ export async function reviewVerificationCase(formData: FormData) {
 
 export async function updateReportStatus(formData: FormData) {
   const { supabase } = await requireRole(['admin'])
+  if (process.env.MORT_ADMIN_REPORT_REVIEW_ENABLED !== 'true') {
+    fail('Report-review controls are disabled until the audited database migration is deployed and approved.')
+  }
   const reportId = v(formData, 'report_id') || ''
   const status = v(formData, 'status') || ''
   const severity = v(formData, 'severity') || ''
