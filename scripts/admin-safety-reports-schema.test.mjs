@@ -13,12 +13,13 @@ test('admin dashboard reads the production safety_reports schema', () => {
   assert.match(page, /subtitle={r\.description}/)
 })
 
-test('admin dashboard gates support-ticket queries behind a server-only rollout flag', () => {
-  assert.match(page, /const supportEnabled = process\.env\.MORT_SUPPORT_TICKETS_ENABLED === 'true'/)
-  assert.match(page, /const supportTicketsQuery = supportEnabled/)
-  assert.match(page, /supportEnabled && ticketIds\.length/)
-  assert.match(page, /No support-table query is attempted/)
+test('admin dashboard does not query absent production support tables', () => {
+  assert.doesNotMatch(page, /from\('(support_tickets|support_ticket_messages)'\)/)
+  assert.match(page, /Support inbox is not configured/)
+  assert.match(page, /support@mortapp\.org/)
 })
+
+
 
 test('admin report decisions remain disabled until the audited RPC migration is deployed', () => {
   assert.match(page, /const reportReviewEnabled = process\.env\.MORT_ADMIN_REPORT_REVIEW_ENABLED === 'true'/)
