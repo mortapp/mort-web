@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 export default async function Admin({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const sp = await searchParams
   const { supabase } = await requireRole(['admin'])
-  // Server-only flags keep admin writes and support queries closed until their DB migrations are deployed.
+  // Report-review mutations remain gated until the audited database RPC is deployed.
   const reportReviewEnabled = process.env.MORT_ADMIN_REPORT_REVIEW_ENABLED === 'true'
 
   const [
