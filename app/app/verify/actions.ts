@@ -37,6 +37,11 @@ export async function acceptGuardianInvite(formData: FormData) {
 
 export async function uploadVerificationEvidence(formData: FormData) {
   const { supabase, user } = await requireUser()
+  // Fail closed until production verification intake has written legal, provider,
+  // retention and trained-reviewer approval. Never trust a client-supplied flag.
+  if (process.env.MORT_VERIFICATION_PUBLIC_SUBMISSIONS !== 'approved') {
+    redirect('/app/verify?message=' + encodeURIComponent('Identity verification is not accepting public submissions yet. Do not upload an ID or personal document.'))
+  }
   const evidenceFiles = formData.getAll('evidence').filter((entry): entry is File => entry instanceof File && entry.size > 0)
   const evidenceType = String(formData.get('verification_type') || '')
 

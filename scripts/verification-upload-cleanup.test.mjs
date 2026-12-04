@@ -81,3 +81,13 @@ test('teen school IDs support optional camera capture, two-sided local compositi
   assert.match(uploader, /navigator\.mediaDevices\?\.getUserMedia/)
   assert.match(uploader, /Choose one file or two image files \(front first, then back\)/)
 })
+
+
+test('public identity document intake stays disabled unless a server-only approval flag is set', () => {
+  assert.match(page, /process\.env\.MORT_VERIFICATION_PUBLIC_SUBMISSIONS === 'approved'/)
+  assert.match(page, /Identity verification is not accepting public submissions yet/)
+  assert.match(action, /process\.env\.MORT_VERIFICATION_PUBLIC_SUBMISSIONS !== 'approved'/)
+  assert.match(action, /Do not upload an ID or personal document/)
+  assert.doesNotMatch(page, /NEXT_PUBLIC_MORT_VERIFICATION_PUBLIC_SUBMISSIONS/)
+  assert.doesNotMatch(action, /NEXT_PUBLIC_MORT_VERIFICATION_PUBLIC_SUBMISSIONS/)
+})
