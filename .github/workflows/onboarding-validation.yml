@@ -1,3 +1,4 @@
+# Server-only rollout gates remain closed until their production database contracts are verified.
 name: Production onboarding validation
 
 on:
