@@ -21,18 +21,14 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     { count: jobsCount, error: jobsError },
     { data: needsHelpPings, error: safetyPingsError },
     { data: proofUploads, error: proofError },
-    { data: tickets, error: ticketsError },
   ] = await Promise.all([
     supabase.from('verification_cases').select('id,user_id,verification_type,status,evidence_path,submitted_at,reviewed_at,reviewer_note').order('created_at', { ascending: false }).limit(50),
     supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(50),
-    // Emails live in auth.users (not client-readable); the admin-gated
-    // RPC returns profiles joined with their account email.
     supabase.rpc('mort_admin_list_users_v1'),
     supabase.from('role_requests').select('id,user_id,requested_role,status,submitted_at').eq('status', 'pending').order('submitted_at', { ascending: false }).limit(100),
     supabase.from('jobs').select('id', { count: 'exact', head: true }),
     supabase.from('safety_pings').select('*').eq('status', 'needs_help').order('created_at', { ascending: false }).limit(10),
     supabase.from('proof_uploads').select('*').order('created_at', { ascending: false }).limit(20),
-    supabase.from('support_tickets').select('*').order('created_at', { ascending: false }).limit(30),
   ])
 
   const signedUrls: Record<string, string> = {}
@@ -50,7 +46,6 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   }
 
   const openReports = (reports || []).filter((r: any) => r.status === 'open').length
-  const openTickets = (tickets || []).filter((t: any) => t.status === 'open').length
   const pendingVerifications = (verifications || []).filter((c: any) => ['pending', 'needs_review'].includes(c.status)).length
 
   const evidenceUrls: Record<string, string> = {}
@@ -132,26 +127,10 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   )
 
   const ticketsContent = (
-    <>
-      {ticketsError && (
-        <div className="warning-box" style={{ marginBottom: 16 }}>
-          <strong>⚠️ Support tables aren&apos;t set up yet</strong>
-          <p style={{ marginTop: 6, fontSize: 13 }}>{ticketsError.message}</p>
-        </div>
-      )}
-      {ticketsError ? null : !tickets?.length ? (
-        <p style={{ fontSize: 13 }}>No tickets submitted.</p>
-      ) : (
-        <div className="grid two">
-          {tickets.map((t: any) => (
-            <AdminReviewCard key={t.id} icon="🎧" iconColor="rose" title={t.subject} subtitle={new Date(t.created_at).toLocaleString()} meta={`user ${(t.requester_id || '').slice(0, 8)}…`} status={t.status}>
-              <p className="muted" style={{ marginTop: 10 }}>Status changes are unavailable until the production support-review RPC is deployed.</p>
-              <a href={`/app/support/${t.id}`} className="btn ghost sm" style={{ marginTop: 8, display: 'inline-flex' }}>Open thread</a>
-            </AdminReviewCard>
-          ))}
-        </div>
-      )}
-    </>
+    <div className="warning-box" role="status">
+      <strong>Support inbox is not configured</strong>
+      <p style={{ marginTop: 6, fontSize: 13 }}>No support-table query is attempted. The production support schema is not deployed. Users can email <a href="mailto:support@mortapp.org">support@mortapp.org</a> or use Safety Center.</p>
+    </div>
   )
 
   const userList = Array.isArray(users) ? users : []
@@ -223,7 +202,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
 
   return (
     <div className={`${styles.dashboard} mort-admin-dashboard`}>
-      <PageHeaderWithActions title="Admin HQ" eyebrow="Moderation" description="Review verifications and activation requests; reports and support items are read-only until staff-write RPCs are available." />
+      <PageHeaderWithActions title="Admin HQ" eyebrow="Moderation" description="Review verifications and activation requests. Support stays closed until its database schema is deployed." />
       <Toast message={sp?.error || sp?.message} variant={sp?.error ? 'error' : 'default'} />
       {safetyPingsError && <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>Safety pings could not be loaded; the dashboard may be incomplete.</div>}
 
@@ -241,7 +220,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
       <div className="stats">
         <MetricCard icon="✅" label="Pending verifications" value={verificationsError ? '—' : <CountUp value={pendingVerifications} />} color={pendingVerifications ? 'var(--warning)' : undefined} />
         <MetricCard icon="⚠️" label="Open reports" value={reportsError ? '—' : <CountUp value={openReports} />} color={openReports ? 'var(--danger)' : undefined} />
-        <MetricCard icon="🎧" label="Open tickets" value={ticketsError ? '—' : <CountUp value={openTickets} />} color={openTickets ? 'var(--warning)' : undefined} />
+        <MetricCard icon="🎧" label="Open tickets" value="—" />
         <MetricCard icon="💼" label="Jobs" value={jobsError ? '—' : <CountUp value={jobsCount || 0} />} />
       </div>
 
@@ -250,7 +229,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
           { key: 'verifications', label: 'Verifications', icon: '✅', badge: pendingVerifications, content: verificationsContent },
           { key: 'reports', label: 'Reports', icon: '⚠️', badge: openReports, content: reportsContent },
           { key: 'proof', label: 'Proof review', icon: '📸', content: proofContent },
-          { key: 'tickets', label: 'Support', icon: '🎧', badge: openTickets, content: ticketsContent },
+          { key: 'tickets', label: 'Support', icon: '🎧', content: ticketsContent },
           { key: 'users', label: 'Users', icon: '👤', badge: pendingRoleRequests.length, content: usersContent },
         ]}
       />
