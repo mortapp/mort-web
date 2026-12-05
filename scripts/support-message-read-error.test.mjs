@@ -3,10 +3,15 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const page = readFileSync(new URL('../app/app/support/[id]/page.tsx', import.meta.url), 'utf8')
+const list = readFileSync(new URL('../app/app/support/page.tsx', import.meta.url), 'utf8')
+const admin = readFileSync(new URL('../app/app/admin/page.tsx', import.meta.url), 'utf8')
 
-test('support thread distinguishes message-query failure from an empty conversation', () => {
-  assert.match(page, /data:\s*msgs,\s*error:\s*messagesError/)
-  assert.match(page, /messagesError\s*\?\s*\(/)
-  assert.match(page, /Replies could not be loaded/)
-  assert.match(page, /!msgs\?\.length\s*\?\s*<p[^>]*>No replies yet\.<\/p>/)
+test('support pages do not query the missing production support tables', () => {
+  for (const source of [page, list, admin]) {
+    assert.doesNotMatch(source, /from\('support_tickets'\)/)
+    assert.doesNotMatch(source, /from\('support_ticket_messages'\)/)
+  }
+  assert.match(page, /support@mortapp\.org/)
+  assert.match(list, /Safety Center/)
+  assert.match(admin, /No support-table query is attempted/)
 })
