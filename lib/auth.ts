@@ -2,7 +2,7 @@ import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 
-type Role = 'teen' | 'adult' | 'guardian' | 'admin'
+type Role = 'teen' | 'adult' | 'guardian' | 'admin' | 'moderator'
 type SelfAssignableRole = 'teen' | 'adult' | 'guardian'
 
 // Used only to sanitize signup form metadata for compatibility with the
@@ -88,9 +88,13 @@ export async function requireUser() {
   // A profile.role value alone is not proof of staff membership. Only active
   // private.user_roles assignments, checked by the caller-bound RPC, bypass
   // marketplace onboarding for an administrator.
-  if (ctx.profile?.role === 'admin') {
+  if (ctx.profile?.role === 'admin' || ctx.profile?.role === 'moderator') {
     const { data, error } = await ctx.supabase.rpc('mort_current_staff_roles_v1')
-    if (!error && data?.is_admin === true) return ctx
+    const hasAssignedStaffRole = !error && (
+      (ctx.profile.role === 'admin' && data?.is_admin === true) ||
+      (ctx.profile.role === 'moderator' && data?.is_moderator === true)
+    )
+    if (hasAssignedStaffRole) return ctx
   }
   if (!ctx.profile?.date_of_birth || ctx.profile?.role === 'pending' || !ctx.profile?.onboarding_completed_at) {
     redirect('/app/onboarding?message=' + encodeURIComponent('Finish setting up your MORT account to continue.'))
@@ -104,13 +108,17 @@ export async function requireRole(roles: Role[]) {
   // Staff authorization is sourced from private.user_roles through a
   // caller-bound, SECURITY INVOKER RPC. Do not infer staff access from the
   // user-facing profile role.
-  if (roles.includes('admin')) {
+  if (roles.includes('admin') || roles.includes('moderator')) {
     const { data, error } = await ctx.supabase.rpc('mort_current_staff_roles_v1')
-    if (!error && data?.is_admin === true) return ctx
+    const hasRequestedStaffRole = !error && (
+      (roles.includes('admin') && data?.is_admin === true) ||
+      (roles.includes('moderator') && data?.is_moderator === true)
+    )
+    if (hasRequestedStaffRole) return ctx
   }
 
   const profileRole = ctx.profile?.role as Role | null | undefined
-  if (!profileRole || profileRole === 'admin' || !roles.includes(profileRole)) {
+  if (!profileRole || (profileRole === 'admin' || profileRole === 'moderator') || !roles.includes(profileRole)) {
     redirect('/app?message=' + encodeURIComponent('The requested staff or account role is not available.'))
   }
 
