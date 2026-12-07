@@ -85,10 +85,13 @@ export async function requireAuthenticatedUser() {
 
 export async function requireUser() {
   const ctx = await requireAuthenticatedUser()
-  // Onboarding cannot be skipped: without a completed setup record (or with a
-  // pending role), every app surface bounces back to the onboarding flow.
-  // Admin accounts are managed separately and are exempt.
-  if (ctx.profile?.role === 'admin') return ctx
+  // A profile.role value alone is not proof of staff membership. Only active
+  // private.user_roles assignments, checked by the caller-bound RPC, bypass
+  // marketplace onboarding for an administrator.
+  if (ctx.profile?.role === 'admin') {
+    const { data, error } = await ctx.supabase.rpc('mort_current_staff_roles_v1')
+    if (!error && data?.is_admin === true) return ctx
+  }
   if (!ctx.profile?.date_of_birth || ctx.profile?.role === 'pending' || !ctx.profile?.onboarding_completed_at) {
     redirect('/app/onboarding?message=' + encodeURIComponent('Finish setting up your MORT account to continue.'))
   }
