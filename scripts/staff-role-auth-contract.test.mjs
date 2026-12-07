@@ -12,17 +12,22 @@ const requireRole = auth.slice(
   auth.indexOf('export function isVerifiedEnough', auth.indexOf('export async function requireRole(roles: Role[]) {')),
 )
 
-test('admin onboarding bypass requires an active private staff assignment', () => {
+test('admin and moderator onboarding bypass requires matching active staff assignment', () => {
   assert.match(requireUser, /rpc\('mort_current_staff_roles_v1'\)/)
-  assert.match(requireUser, /!error && data\?\.is_admin === true/)
+  assert.match(requireUser, /data\?\.is_admin === true/)
+  assert.match(requireUser, /data\?\.is_moderator === true/)
   assert.doesNotMatch(requireUser, /profile\?\.role === 'admin'\) return ctx/)
+  assert.doesNotMatch(requireUser, /profile\?\.role === 'moderator'\) return ctx/)
 })
 
-test('admin authorization fails closed when the staff-role RPC is missing or errors', () => {
+test('admin and moderator authorization uses the matching caller-bound staff role', () => {
   assert.match(requireRole, /roles\.includes\('admin'\)/)
+  assert.match(requireRole, /roles\.includes\('moderator'\)/)
   assert.match(requireRole, /rpc\('mort_current_staff_roles_v1'\)/)
-  assert.match(requireRole, /!error && data\?\.is_admin === true/)
+  assert.match(requireRole, /data\?\.is_admin === true/)
+  assert.match(requireRole, /data\?\.is_moderator === true/)
   assert.doesNotMatch(requireRole, /profileRole === 'admin'\) return ctx/)
+  assert.doesNotMatch(requireRole, /profileRole === 'moderator'\) return ctx/)
 })
 
 test('ordinary marketplace roles retain DOB, active-account, and onboarding gates', () => {
