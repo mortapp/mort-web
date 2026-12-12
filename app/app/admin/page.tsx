@@ -163,7 +163,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   const ticketsContent = (
     <div className="warning-box" role="status">
       <strong>Support inbox is not configured</strong>
-      <p style={{ marginTop: 6, fontSize: 13 }}>The active production schema does not yet contain the support-ticket and chatbot tables and RPCs used by the MORT support service. No support-table query or mutation is attempted here. Users can contact <a href="mailto:support@mortapp.org">support@mortapp.org</a>.</p>
+      <p style={{ marginTop: 6, fontSize: 13 }}>No support-table query is attempted. The production support schema is not deployed. Users can email <a href="mailto:support@mortapp.org">support@mortapp.org</a> or use Safety Center.</p>
     </div>
   )
 
@@ -236,7 +236,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
 
   return (
     <div className={`${styles.dashboard} mort-admin-dashboard`}>
-      <PageHeaderWithActions title="Admin HQ" eyebrow="Moderation" description="Review verification cases, safety reports and activation requests. Support queues remain disabled until their audited database workflow is deployed." />
+      <PageHeaderWithActions title="Admin HQ" eyebrow="Moderation" description="Review verifications and activation requests. Support stays closed until its database schema is deployed." />
       <Toast message={sp?.error || sp?.message} variant={sp?.error ? 'error' : 'default'} />
       {safetyPingsError && <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>Safety pings could not be loaded; the dashboard may be incomplete.</div>}
 
