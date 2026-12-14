@@ -8,9 +8,9 @@
 
 **Preview project:** `mort-web`
 
-**Verified preview:** https://mort-i439t8jrs-mortapphelp-7067s-projects.vercel.app
+**Verified preview:** https://mort-nacn83m93-mortapphelp-7067s-projects.vercel.app
 
-**Verification deployment:** `dpl_FB1E5zgBGnmN1R1pLqMZHMyEgQUi`
+**Verification deployment:** `dpl_FwRqSbpYdjQwXvRW76P6E94uJa8A`
 
 ## Pages completed
 
