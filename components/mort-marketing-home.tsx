@@ -50,7 +50,7 @@ export function MortMarketingHome({ isSignedIn = false }: { isSignedIn?: boolean
   const [applyState, setApplyState] = useState<ApplyState>('idle')
   const [role, setRole] = useState<Role>('teen')
   const [stageIndex, setStageIndex] = useState(0)
-  const [helpMessage, setHelpMessage] = useState('Help takes a deliberate hold, so it can’t be triggered by accident. Try it.')
+  const [helpMessage, setHelpMessage] = useState('Demo only. This preview does not send alerts or contact anyone.')
   const [isHolding, setIsHolding] = useState(false)
   const [postText, setPostText] = useState('')
   const [suggestionsVisible, setSuggestionsVisible] = useState(false)
@@ -97,14 +97,6 @@ export function MortMarketingHome({ isSignedIn = false }: { isSignedIn?: boolean
     ]
   }
 
-  useEffect(() => {
-    const timer = window.setTimeout(runApply, 1200)
-    return () => {
-      window.clearTimeout(timer)
-      applyTimers.current.forEach((item) => window.clearTimeout(item))
-    }
-  }, [])
-
   const beginHelpHold = (event: { preventDefault: () => void }) => {
     event.preventDefault()
     if (holdTimer.current !== null) return
@@ -115,7 +107,7 @@ export function MortMarketingHome({ isSignedIn = false }: { isSignedIn?: boolean
     holdTimer.current = window.setTimeout(() => {
       holdActivated.current = true
       setIsHolding(false)
-      setHelpMessage('Demo only. This site doesn’t contact anyone. In danger, call 911.')
+      setHelpMessage('Demo complete. No alert was sent. In immediate danger, call 911.')
       holdTimer.current = null
     }, reducedMotion ? 300 : 1250)
   }
@@ -125,7 +117,7 @@ export function MortMarketingHome({ isSignedIn = false }: { isSignedIn?: boolean
     window.clearTimeout(holdTimer.current)
     holdTimer.current = null
     setIsHolding(false)
-    if (!holdActivated.current) setHelpMessage('Released early, nothing was sent. That’s the point.')
+    if (!holdActivated.current) setHelpMessage('Demo released. Nothing was sent.')
   }
 
   const replayPost = () => {
@@ -168,6 +160,7 @@ export function MortMarketingHome({ isSignedIn = false }: { isSignedIn?: boolean
   }, [])
 
   useEffect(() => () => {
+    applyTimers.current.forEach((timer) => window.clearTimeout(timer))
     if (holdTimer.current !== null) window.clearTimeout(holdTimer.current)
     if (postTimer.current !== null) window.clearInterval(postTimer.current)
     if (postRevealTimer.current !== null) window.clearTimeout(postRevealTimer.current)
@@ -217,13 +210,14 @@ export function MortMarketingHome({ isSignedIn = false }: { isSignedIn?: boolean
             role="group"
             aria-label={role === 'teen' ? 'Illustrative teen job-search app preview' : 'Illustrative adult job-posting app preview'}
           >
+            <p className={ui.previewCaption}>Illustrative preview · sample data</p>
             <div className={`phone${role === 'adult' ? ` ${ui.phoneAdult}` : ''}`} data-audience={role} key={role}>
               {role === 'teen' ? (
                 <>
                   <h4>Quick jobs</h4>
                   <div className="rail"><div className="chip"><b>Take out bins</b><span>10 min · $10</span></div><div className="chip"><b>Water plants</b><span>15 min · $12</span></div><div className="chip"><b>Carry groceries</b><span>20 min · $15</span></div></div>
-                  <div className="job"><div className="top"><span className="dist">0.4 mi</span><span>Dana R. · Verified</span></div><div className="t">Walk Biscuit around the block</div><div className="m">Today, 4:30 PM · 30 min</div><div className="foot"><span className="pay">$20</span><button className="apply" type="button" data-s={applyState} aria-live="polite" aria-label="Apply to illustrative sample job" onClick={() => { if (applyState === 'idle') runApply() }}>{applyLabel}{applyState === 'applying' && <span className="dots" aria-hidden="true" />}</button></div></div>
-                  <div className="job"><div className="top"><span className="dist">0.9 mi</span><span>Marcus T. · Verified</span></div><div className="t">Rake front yard leaves</div><div className="m">Sat, 10:00 AM · 1 hr</div><div className="foot"><span className="pay">$30</span><button className="apply" type="button" tabIndex={-1} aria-hidden="true">Apply</button></div></div>
+                  <div className="job"><div className="top"><span className="dist">0.4 mi</span><span>Sample poster · example only</span></div><div className="t">Walk Biscuit around the block</div><div className="m">Today, 4:30 PM · 30 min</div><div className="foot"><span className="pay">$20</span><button className="apply" type="button" data-s={applyState} aria-live="polite" aria-label="Apply to illustrative sample job" onClick={() => { if (applyState === 'idle') runApply() }}>{applyLabel}{applyState === 'applying' && <span className="dots" aria-hidden="true" />}</button></div></div>
+                  <div className="job"><div className="top"><span className="dist">0.9 mi</span><span>Sample poster · example only</span></div><div className="t">Rake front yard leaves</div><div className="m">Sat, 10:00 AM · 1 hr</div><div className="foot"><span className="pay">$30</span><button className="apply" type="button" tabIndex={-1} aria-hidden="true">Apply</button></div></div>
                 </>
               ) : (
                 <>
@@ -252,7 +246,7 @@ export function MortMarketingHome({ isSignedIn = false }: { isSignedIn?: boolean
                 ))}
               </div>
             </div>
-            {role === 'teen' && <button className="replay" type="button" onClick={runApply}>Replay Apply</button>}
+            {role === 'teen' && <button className="replay" type="button" onClick={runApply}>Replay sample interaction</button>}
           </div>
         </div>
 
@@ -274,16 +268,18 @@ export function MortMarketingHome({ isSignedIn = false }: { isSignedIn?: boolean
           <div>
             <h2>Safety is part of the job, not an add-on.</h2>
             <div className="pts">
-              <div><h3>Check-ins that fit the job</h3><p>Short jobs and long jobs both get them.</p></div>
-              <div><h3>Start and finish PINs</h3><p>Both sides confirm when work begins and ends.</p></div>
-              <div><h3>Exact address stays private</h3><p>Listings show distance and area. Details are shared only when needed.</p></div>
+              <div><h3>Adults verify before marketplace access</h3><p>Adult accounts must be approved before they can post tasks or contact teens through marketplace workflows.</p></div>
+              <div><h3>Verification evidence stays private</h3><p>Identity and school-ID submissions are available to the account holder and authorized MORT reviewers, not shown on public profiles.</p></div>
+              <div><h3>Guardian access stays scoped</h3><p>Guardian oversight uses an active, teen-consented connection and is limited to the linked teen. Some tasks require Guardian approval.</p></div>
+              <div><h3>Conversations stay tied to a task</h3><p>Messaging opens for accepted applications and uses server-side safeguards. Users can block accounts and report concerns.</p></div>
+              <div><h3>Check-ins and location privacy matter</h3><p>Active work can include scheduled safety check-ins. Public listings show an area and distance rather than a precise address.</p></div>
             </div>
-            <p className="small">MORT’s tools aren’t emergency dispatch. In immediate danger, call 911. Features roll out by state and account.</p>
+            <p className="small">MORT is not emergency dispatch. In immediate danger, call 911. Task eligibility depends on age, location, task details, and account status.</p>
           </div>
           <div className="hold">
-            <button className={`hb${isHolding ? ' go' : ''}`} type="button" id="hb" aria-describedby="hm" onPointerDown={beginHelpHold} onPointerUp={endHelpHold} onPointerLeave={endHelpHold} onPointerCancel={endHelpHold} onKeyDown={(event) => { if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) beginHelpHold(event) }} onKeyUp={(event) => { if (event.key === ' ' || event.key === 'Enter') endHelpHold() }}>
-              <svg viewBox="0 0 180 180" aria-hidden="true"><circle className="tr" cx="90" cy="90" r="86" /><circle className="pr" cx="90" cy="90" r="86" /></svg>
-              Hold for help
+            <p className={ui.holdCaption} id="help-demo-note" role="note">Demo only · No alert is sent</p>
+            <button className={`hb${isHolding ? ' go' : ''}`} type="button" id="hb" aria-describedby="help-demo-note hm" onPointerDown={beginHelpHold} onPointerUp={endHelpHold} onPointerLeave={endHelpHold} onPointerCancel={endHelpHold} onKeyDown={(event) => { if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) beginHelpHold(event) }} onKeyUp={(event) => { if (event.key === ' ' || event.key === 'Enter') endHelpHold() }}>
+              Try demo hold
             </button>
             <p className="hmsg" id="hm" aria-live="polite">{helpMessage}</p>
           </div>

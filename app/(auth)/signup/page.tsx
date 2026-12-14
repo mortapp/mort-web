@@ -5,6 +5,12 @@ import { AuthShell } from '@/components/auth-shell'
 import { Toast } from '@/components/toast'
 import { SubmitButton } from '@/components/submit-button'
 import { DateOfBirthAgeInput } from '@/components/date-of-birth-age-input'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Create a MORT account',
+  robots: { index: false, follow: false },
+}
 
 function requestedDestination(value: string | undefined) {
   return value === '/app' || value?.startsWith('/app/') ? value : '/app/teen/jobs'

@@ -177,3 +177,32 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 .phoneDraftNote { margin: 4px 4px 12px !important; color: var(--muted); font-size: 10px; line-height: 1.4; }
 @keyframes phoneAudienceEnter { from { opacity: .72; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .phoneAdult { animation: none; } }
+
+
+/* Trust labels for homepage mockups and non-functional safety demos. */
+.previewCaption {
+  align-self: center;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  line-height: 1.3;
+  text-align: center;
+  text-transform: uppercase;
+}
+.holdCaption {
+  max-width: 30ch;
+  margin: 0;
+  color: var(--band-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}

@@ -4,6 +4,7 @@ import { PageHeaderWithActions, Status } from '@/components/ui'
 import { setTeenPaused } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { Toast } from '@/components/toast'
+import { isFullyConsented } from '@/lib/guardian-links'
 export const dynamic = 'force-dynamic'
 
 // Guardian dashboard, aligned with the production schema:
@@ -20,9 +21,13 @@ export default async function Guardian({ searchParams }: { searchParams?: Promis
     .from('guardian_links')
     .select('*, profiles!guardian_links_teen_user_id_fkey(display_name, username, city, region, verification_status, account_status, guardian_paused)')
     .eq('guardian_user_id', user.id)
+    .eq('status', 'active')
     .order('created_at', { ascending: false })
 
-  const teenIds = (connections || []).map((c: any) => c.teen_user_id)
+  const activeConsentedConnections = (connections || []).filter((connection: any) =>
+    isFullyConsented(connection)
+  )
+  const teenIds = activeConsentedConnections.map((c: any) => c.teen_user_id)
 
   const { data: apps } = teenIds.length
     ? await supabase.from('job_applications')

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { calculateAgeFromDateOfBirth } from '@/lib/age'
 
 type Props = {
@@ -19,11 +19,9 @@ export function DateOfBirthAgeInput({
   label = 'Date of birth',
 }: Props) {
   const [value, setValue] = useState(defaultValue)
-  const [age, setAge] = useState<number | null>(null)
-
-  useEffect(() => {
-    setAge(calculateAgeFromDateOfBirth(value))
-  }, [value])
+  // Derived during render; an effect that mirrors state into state triggers
+  // a second render and fails react-hooks/set-state-in-effect.
+  const age = calculateAgeFromDateOfBirth(value)
 
   return (
     <label>

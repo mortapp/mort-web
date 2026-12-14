@@ -19,7 +19,10 @@ export default async function Verify({ searchParams }: { searchParams?: Promise<
   const evidenceType = isTeen ? 'school_id' : 'identity'
   const casesLoaded = !casesError && Array.isArray(cases)
   const hasPendingCase = !casesError && Array.isArray(cases) && cases.some((c: any) => ['pending', 'needs_review'].includes(c?.status))
-  const canSubmitEvidence = !verificationError && verification?.ok === true && casesLoaded && !hasPendingCase
+  // Public document collection stays closed until legal, retention, provider and reviewer readiness are approved.
+  // This is a server-only allow switch; it is deliberately not NEXT_PUBLIC_*.
+  const publicSubmissionsApproved = process.env.MORT_VERIFICATION_PUBLIC_SUBMISSIONS === 'approved'
+  const canSubmitEvidence = publicSubmissionsApproved && !verificationError && verification?.ok === true && casesLoaded && !hasPendingCase
 
   return (
     <>
@@ -30,6 +33,12 @@ export default async function Verify({ searchParams }: { searchParams?: Promise<
       {(verificationError || casesError || verification?.ok !== true || !casesLoaded) && (
         <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>
           Verification status could not be loaded. Refresh before submitting evidence.
+        </div>
+      )}
+
+      {!publicSubmissionsApproved && (
+        <div className="warning-box" role="status" style={{ marginBottom: 16 }}>
+          Identity verification is not accepting public submissions yet. Do not upload an ID or personal document. MORT is completing provider, privacy, retention and trained-reviewer readiness checks.
         </div>
       )}
 

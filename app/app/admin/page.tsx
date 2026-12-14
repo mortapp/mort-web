@@ -2,7 +2,7 @@ import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, MetricCard, AdminReviewCard } from '@/components/ui'
 import { CountUp } from '@/components/count-up'
 import { LocalTabs } from '@/components/local-tabs'
-import { reviewRoleRequest, reviewVerificationCase } from './actions'
+import { reviewRoleRequest, reviewVerificationCase, updateReportStatus } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { Toast } from '@/components/toast'
@@ -12,6 +12,8 @@ export const dynamic = 'force-dynamic'
 export default async function Admin({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const sp = await searchParams
   const { supabase } = await requireRole(['admin'])
+  // Report-review mutations remain gated until the audited database RPC is deployed.
+  const reportReviewEnabled = process.env.MORT_ADMIN_REPORT_REVIEW_ENABLED === 'true'
 
   const [
     { data: verifications, error: verificationsError },
@@ -23,7 +25,9 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     { data: proofUploads, error: proofError },
   ] = await Promise.all([
     supabase.from('verification_cases').select('id,user_id,verification_type,status,evidence_path,submitted_at,reviewed_at,reviewer_note').order('created_at', { ascending: false }).limit(50),
-    supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(50),
+    supabase.from('safety_reports').select('id,reporter_id,reported_user_id,category,description,status,severity,immediate_danger,created_at,assigned_to').order('created_at', { ascending: false }).limit(50),
+    // Emails live in auth.users (not client-readable); the admin-gated
+    // RPC returns profiles joined with their account email.
     supabase.rpc('mort_admin_list_users_v1'),
     supabase.from('role_requests').select('id,user_id,requested_role,status,submitted_at').eq('status', 'pending').order('submitted_at', { ascending: false }).limit(100),
     supabase.from('jobs').select('id', { count: 'exact', head: true }),
@@ -86,10 +90,40 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     <div className="grid two">
       {reportsError && <div className="warning-box" role="alert">Reports could not be loaded. Refresh and try again.</div>}
       {!reportsError && !reports?.length && <p style={{ fontSize: 13 }}>No reports filed.</p>}
-      {!reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Reports are view-only: production has no staff report-review RPC.</div>}
+      {!reportReviewEnabled && !reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Report-review controls are disabled until the audited database migration is deployed and MORT_ADMIN_REPORT_REVIEW_ENABLED is enabled.</div>}
+      {reportReviewEnabled && !reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Every status or severity change requires a staff reason and is written to the audit log.</div>}
       {(reports || []).map((r: any) => (
-        <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.reason} subtitle={r.details} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
-          <p className="muted" style={{ marginTop: 10 }}>Read-only: the production backend does not currently expose a staff report-status RPC.</p>
+        <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.category} subtitle={r.description} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
+          <p className="muted" style={{ marginTop: 10 }}>Severity: {r.severity} · Immediate danger: {r.immediate_danger ? 'Yes' : 'No'}.</p>
+          {reportReviewEnabled ? (
+            <form action={updateReportStatus} className="row-actions" style={{ marginTop: 12 }}>
+              <input type="hidden" name="report_id" value={r.id} />
+              <div className="grid two" style={{ gap: 10 }}>
+                <div>
+                  <label className="small" htmlFor={`report-status-${r.id}`}>Status</label>
+                  <select id={`report-status-${r.id}`} name="status" defaultValue={r.status} required>
+                    <option value="open">Open</option>
+                    <option value="triaged">Triaged</option>
+                    <option value="investigating">Investigating</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="dismissed">Dismissed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="small" htmlFor={`report-severity-${r.id}`}>Severity</label>
+                  <select id={`report-severity-${r.id}`} name="severity" defaultValue={r.severity} required>
+                    <option value="low">Low</option>
+                    <option value="normal">Normal</option>
+                    <option value="high">High</option>
+                    <option value="critical">Critical</option>
+                  </select>
+                </div>
+              </div>
+              <label className="small" htmlFor={`report-reason-${r.id}`}>Staff decision reason (required)</label>
+              <textarea id={`report-reason-${r.id}`} name="reason" minLength={10} maxLength={1000} rows={2} required placeholder="Explain the moderation decision for the audit log." style={{ width: '100%', marginBottom: 8 }} />
+              <SubmitButton>Save report review</SubmitButton>
+            </form>
+          ) : <p className="muted" style={{ marginTop: 10 }}>Staff status changes are temporarily disabled.</p>}
         </AdminReviewCard>
       ))}
     </div>

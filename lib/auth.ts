@@ -2,7 +2,7 @@ import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 
-type Role = 'teen' | 'adult' | 'guardian' | 'admin'
+type Role = 'teen' | 'adult' | 'guardian' | 'admin' | 'moderator'
 type SelfAssignableRole = 'teen' | 'adult' | 'guardian'
 
 // Used only to sanitize signup form metadata for compatibility with the
@@ -85,10 +85,17 @@ export async function requireAuthenticatedUser() {
 
 export async function requireUser() {
   const ctx = await requireAuthenticatedUser()
-  // Onboarding cannot be skipped: without a completed setup record (or with a
-  // pending role), every app surface bounces back to the onboarding flow.
-  // Admin accounts are managed separately and are exempt.
-  if (ctx.profile?.role === 'admin') return ctx
+  // A profile.role value alone is not proof of staff membership. Only active
+  // private.user_roles assignments, checked by the caller-bound RPC, bypass
+  // marketplace onboarding for an administrator.
+  if (ctx.profile?.role === 'admin' || ctx.profile?.role === 'moderator') {
+    const { data, error } = await ctx.supabase.rpc('mort_current_staff_roles_v1')
+    const hasAssignedStaffRole = !error && (
+      (ctx.profile.role === 'admin' && data?.is_admin === true) ||
+      (ctx.profile.role === 'moderator' && data?.is_moderator === true)
+    )
+    if (hasAssignedStaffRole) return ctx
+  }
   if (!ctx.profile?.date_of_birth || ctx.profile?.role === 'pending' || !ctx.profile?.onboarding_completed_at) {
     redirect('/app/onboarding?message=' + encodeURIComponent('Finish setting up your MORT account to continue.'))
   }
@@ -96,18 +103,33 @@ export async function requireUser() {
 }
 
 export async function requireRole(roles: Role[]) {
-  const ctx = await requireUser()
-  if (!ctx.profile?.role || !roles.includes(ctx.profile.role)) {
-    redirect('/app/onboarding?message=Complete account setup first')
+  const ctx = await requireAuthenticatedUser()
+
+  // Staff authorization is sourced from private.user_roles through a
+  // caller-bound, SECURITY INVOKER RPC. Do not infer staff access from the
+  // user-facing profile role.
+  if (roles.includes('admin') || roles.includes('moderator')) {
+    const { data, error } = await ctx.supabase.rpc('mort_current_staff_roles_v1')
+    const hasRequestedStaffRole = !error && (
+      (roles.includes('admin') && data?.is_admin === true) ||
+      (roles.includes('moderator') && data?.is_moderator === true)
+    )
+    if (hasRequestedStaffRole) return ctx
   }
+
+  const profileRole = ctx.profile?.role as Role | null | undefined
+  if (!profileRole || (profileRole === 'admin' || profileRole === 'moderator') || !roles.includes(profileRole)) {
+    redirect('/app?message=' + encodeURIComponent('The requested staff or account role is not available.'))
+  }
+
   // DOB is a mandatory eligibility gate. Accounts without a saved DOB cannot
-  // enter role-protected surfaces, even if legacy status fields look active.
-  if (ctx.profile.role !== 'admin' && !ctx.profile.date_of_birth) {
+  // enter role-protected marketplace surfaces, even if legacy status fields look active.
+  if (!ctx.profile?.date_of_birth) {
     redirect('/app/onboarding?message=' + encodeURIComponent('Enter your date of birth to confirm you meet MORT\'s minimum age of 13.'))
   }
   // A completed onboarding record does not activate a pending account.
-  // Keep every role-protected dashboard behind the independent account gate.
-  if (ctx.profile.role !== 'admin' && (ctx.profile.account_status !== 'active' || !ctx.profile.onboarding_completed_at)) {
+  // Keep every marketplace dashboard behind the independent account gate.
+  if (ctx.profile.account_status !== 'active' || !ctx.profile.onboarding_completed_at) {
     redirect('/app/onboarding?message=' + encodeURIComponent('Your account is pending review. Marketplace access is not enabled yet.'))
   }
   return ctx

@@ -1,7 +1,14 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import '../mort-public-home.css'
 import { Logomark } from '@/components/logomark'
 import { ThemeToggle } from '@/components/theme-toggle'
+
+export const metadata: Metadata = {
+  title: 'MORT Safety',
+  description: 'Safety information and controls for teens, adults, guardians, and local marketplace activity.',
+  alternates: { canonical: '/safety' },
+}
 
 export default function SafetyPage() {
   return (

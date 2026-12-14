@@ -15,3 +15,8 @@ test('support pages do not query the missing production support tables', () => {
   assert.match(list, /Safety Center/)
   assert.match(admin, /No support-table query is attempted/)
 })
+
+test('support detail route renders the unavailable state', () => {
+  assert.match(page, /Ticket unavailable/)
+  assert.match(page, /support@mortapp\.org/)
+})
