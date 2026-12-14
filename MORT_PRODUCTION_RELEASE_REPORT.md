@@ -56,6 +56,10 @@ Live four-role cross-account testing still requires authorized teen, adult, guar
 - GitHub exact-head CI: passed
 - Vercel exact-head preview: passed and READY
 - Live preview route smoke: passed
+- Expanded direct teen/adult/guardian/admin/profile/messages/verify/safety/payment route smoke: passed
+- Password recovery submission: browser UI submitted and returned to login with generic recovery handling
+- Google OAuth: browser redirect reached Google Accounts and the Supabase callback/redirect configuration was confirmed
+- Live authenticated role-account isolation: blocked by absence of approved teen/adult/guardian/admin test credentials
 - Chrome homepage snapshot: passed
 - Chrome login snapshot: passed
 - Chrome `/app` redirect: passed
