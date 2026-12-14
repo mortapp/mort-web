@@ -4,13 +4,13 @@
 
 **PR:** [mortapp/mort-web#48](https://github.com/mortapp/mort-web/pull/48)
 
-**Latest commit:** `774181795b40b01afecaee74c0675572f4e18ff3`
+**Latest commit:** `0b44d9fcc86155146fb69255ab761852c783e444`
 
 **Preview project:** `mort-web`
 
-**Verified preview:** https://mort-ljj1vycmv-mortapphelp-7067s-projects.vercel.app
+**Verified preview:** https://mort-5e6jsutgi-mortapphelp-7067s-projects.vercel.app
 
-**Verification deployment:** `dpl_51r2EBaJmBEVjU1xYYWLgX9ihoSb`
+**Verification deployment:** `dpl_CmaGjcoJonj9HdGqYwdyyZaGnHXh`
 
 ## Pages completed
 
