@@ -32,3 +32,12 @@ test('not-found and error pages avoid raw implementation details', () => {
   assert.doesNotMatch(appError + rootError, /error\.message/)
   assert.match(appError, /We could not load this page/)
 })
+
+test('preview route smoke runner asserts public, private, and redirect behavior', () => {
+  const smoke = read('../scripts/preview-route-smoke.mjs')
+  assert.match(smoke, /PREVIEW_URL/)
+  assert.match(smoke, /\/sitemap\.xml/)
+  assert.match(smoke, /\/app/)
+  assert.match(smoke, /searchParams\.get\('next'\).*\/app/)
+  assert.match(smoke, /no-store/)
+})
