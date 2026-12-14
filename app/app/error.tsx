@@ -1,16 +1,11 @@
 'use client'
-import { useEffect } from 'react'
 
-export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => {
-    console.error(error)
-  }, [error])
-
+export default function AppError({ reset }: { reset: () => void }) {
   return (
     <div className="empty-state">
       <div className="empty-icon">⚠️</div>
       <h3>Something went wrong</h3>
-      <p>{error.message || 'An unexpected error occurred loading this page.'}</p>
+      <p>We could not load this page. Please try again. If the problem continues, contact MORT Support.</p>
       <button className="btn primary" style={{ marginTop: 12 }} onClick={() => reset()}>
         Try again
       </button>

@@ -12,7 +12,9 @@ test('web quote, config, PaymentIntent, and reconciliation actions are adult-onl
   for (const fn of ['getStripePaymentConfig', 'createFundingQuote', 'createJobPaymentIntent', 'refreshJobPaymentStatus']) {
     const start = actions.indexOf(`export async function ${fn}`)
     assert.notEqual(start, -1, `${fn} exists`)
-    const body = actions.slice(start, actions.indexOf('\n}\n', start) + 3)
+    const normalized = actions.replace(/\r\n/g, '\n')
+    const startNormalized = normalized.indexOf(`export async function ${fn}`)
+    const body = normalized.slice(startNormalized, normalized.indexOf('\n}\n', startNormalized) + 3)
     assert.match(body, /requireRole\(\['adult'\]\)/, `${fn} rechecks adult role on the server`)
   }
   assert.match(actions, /data\.environment !== 'test'/)
