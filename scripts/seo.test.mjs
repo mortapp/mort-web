@@ -40,4 +40,17 @@ test('preview route smoke runner asserts public, private, and redirect behavior'
   assert.match(smoke, /\/app/)
   assert.match(smoke, /searchParams\.get\('next'\).*\/app/)
   assert.match(smoke, /no-store/)
+  assert.match(smoke, /\/app\/teen\/jobs/)
+  assert.match(smoke, /\/app\/adult/)
+  assert.match(smoke, /\/app\/guardian/)
+  assert.match(smoke, /\/app\/admin/)
+  assert.match(smoke, /\/auth\/callback/)
+  assert.match(smoke, /\/auth\/signout/)
+})
+
+test('guardian dashboard only derives teens from active fully-consented links', () => {
+  const guardian = read('../app/app/guardian/page.tsx')
+  assert.match(guardian, /\.eq\('status', 'active'\)/)
+  assert.match(guardian, /isFullyConsented\(connection\)/)
+  assert.match(guardian, /activeConsentedConnections/)
 })
