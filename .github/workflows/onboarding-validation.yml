@@ -27,6 +27,19 @@ on:
       - "lib/auth.ts"
       - "scripts/staff-role-auth-contract.test.mjs"
       - "scripts/onboarding-v2-contract.test.mjs"
+      - "scripts/route-access.test.mjs"
+      - "scripts/public-copy-contract.test.mjs"
+      - "lib/route-access.mjs"
+      - "lib/supabase/**"
+      - "app/page.tsx"
+      - "app/layout.tsx"
+      - "components/mort-marketing-home.tsx"
+      - "components/date-of-birth-age-input.tsx"
+      - "components/app-shell.tsx"
+      - "scripts/safety-reports-query-contract.test.mjs"
+      - "scripts/qa-environment-contract.test.mjs"
+      - "scripts/qa-dashboard-auth-smoke.mjs"
+      - "docs/QA_DASHBOARD_TESTING.md"
       - "package.json"
       - "package-lock.json"
       - "tsconfig.json"
@@ -51,8 +64,7 @@ jobs:
       - run: npm ci
       - run: npm run test:production-config
       - run: npm run typecheck
-      - run: npx eslint app/account-deletion lib/account-deletion.mjs scripts/account-deletion.test.mjs scripts/staff-role-auth-contract.test.mjs next.config.ts
-      - run: npx eslint app/app/actions.ts app/app/onboarding/page.tsx app/app/page.tsx app/app/teen/actions.ts app/app/teen/layout.tsx app/app/adult/layout.tsx app/app/guardian/layout.tsx app/app/admin/layout.tsx app/auth/callback/route.ts components/onboarding-form.tsx lib/auth.ts app/app/messages/actions.ts app/app/messages/page.tsx 'app/app/messages/[id]/page.tsx' app/app/actions.ts app/app/reports/new/page.tsx
+      - run: npm run lint
       - name: Build production-mode Next.js bundle for isolated HTTP verification
         run: npm run build
         env:

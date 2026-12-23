@@ -24,7 +24,7 @@ export default async function Login({ searchParams }: { searchParams?: Promise<R
     <AuthShell
       mode="login"
       kicker={isOnboardingReturn ? 'Pick up where you left off' : 'Welcome back'}
-      title={isOnboardingReturn ? 'Your setup is waiting.' : 'Back to the hustle.'}
+      title={isOnboardingReturn ? 'Your setup is waiting.' : 'Welcome back.'}
       description={isOnboardingReturn
         ? 'Sign in to continue setting up your MORT account. We’ll bring you straight back to onboarding.'
         : 'Your jobs, applications, earnings, and safety tools are waiting for you.'}
@@ -35,7 +35,7 @@ export default async function Login({ searchParams }: { searchParams?: Promise<R
       ] : [
         { icon: '✓', text: 'Browse local jobs near you' },
         { icon: '✓', text: 'Track applications and earnings' },
-        { icon: '✓', text: 'Check in safely on active jobs' },
+        { icon: '✓', text: 'Use Safety Center tools on active jobs' },
       ]}
       journey={isOnboardingReturn ? {
         label: 'YOUR NEXT STEPS',

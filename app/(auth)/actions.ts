@@ -10,6 +10,7 @@ import { evaluatePasswordPolicy } from '@/lib/password-policy.mjs'
 import type { User } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { createGoogleSignupState, GOOGLE_SIGNUP_COOKIE, GOOGLE_SIGNUP_COOKIE_PATH } from '@/lib/google-signup-state.mjs'
+import { getSupabaseOrigin } from '@/lib/supabase/csp-origin.mjs'
 
 const GENERIC_SIGNIN_FAILURE = 'Sign-in could not be completed. Check your email and password. If verification is required, check your inbox for a link.'
 const GENERIC_SIGNUP_FAILURE = 'We could not create this account. Check your details or sign in if you already have an account.'
@@ -39,8 +40,14 @@ function passwordGuardEnabled() {
   return process.env.MORT_PASSWORD_GUARD_ENABLED === 'true'
 }
 function passwordGuardConfig() {
+  let supabaseUrl = ''
+  try {
+    supabaseUrl = getSupabaseOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.VERCEL_ENV)
+  } catch {
+    supabaseUrl = ''
+  }
   return {
-    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+    supabaseUrl,
     publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
   }
 }

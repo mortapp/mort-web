@@ -7,9 +7,10 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/app/', '/auth/', '/account-deletion/', '/login', '/signup', '/reset-password', '/update-password'],
+        disallow: ['/app', '/app/', '/auth/', '/account-deletion/', '/login', '/signup', '/reset-password', '/update-password'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
+    host: 'https://mortapp.org',
   }
 }

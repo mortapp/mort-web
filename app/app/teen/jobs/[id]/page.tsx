@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireUser } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, Status, CategoryPill } from '@/components/ui'
 import { applyToJob, saveJob } from '../../actions'
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export default async function JobDetail({ params, searchParams }: { params: Promise<{id:string}>, searchParams?: Promise<Record<string,string>> }) {
   const { id } = await params
   const sp = await searchParams
-  const { supabase } = await requireUser()
+  const { supabase } = await requireRole(['teen'])
   const { data: job, error } = await supabase.from('jobs').select('*').eq('id', id).maybeSingle()
 
   if (error || !job) return (

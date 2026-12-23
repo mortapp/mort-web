@@ -9,8 +9,9 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:production-config": "node --test scripts/admin-role-requests.test.mjs scripts/admin-safety-reports-schema.test.mjs scripts/csp-origin.test.mjs scripts/google-signup-state.test.mjs scripts/legal-publication.test.mjs scripts/onboarding-v2-contract.test.mjs scripts/site-url.test.mjs scripts/support-message-read-error.test.mjs scripts/team-hustle-safety-contract.test.mjs scripts/verification-receipt-contract.test.mjs scripts/verification-upload-cleanup.test.mjs scripts/leaked-password.test.mjs scripts/password-guard.test.mjs scripts/password-policy.test.mjs scripts/marketing-trust-contract.test.mjs scripts/account-deletion.test.mjs scripts/stripe-payment-contract.test.mjs scripts/staff-role-auth-contract.test.mjs scripts/seo.test.mjs",
+    "test:production-config": "node --test scripts/admin-role-requests.test.mjs scripts/admin-safety-reports-schema.test.mjs scripts/csp-origin.test.mjs scripts/google-signup-state.test.mjs scripts/legal-publication.test.mjs scripts/onboarding-v2-contract.test.mjs scripts/site-url.test.mjs scripts/support-message-read-error.test.mjs scripts/team-hustle-safety-contract.test.mjs scripts/verification-receipt-contract.test.mjs scripts/verification-upload-cleanup.test.mjs scripts/leaked-password.test.mjs scripts/password-guard.test.mjs scripts/password-policy.test.mjs scripts/marketing-trust-contract.test.mjs scripts/account-deletion.test.mjs scripts/stripe-payment-contract.test.mjs scripts/staff-role-auth-contract.test.mjs scripts/seo.test.mjs scripts/route-access.test.mjs scripts/public-copy-contract.test.mjs scripts/safety-reports-query-contract.test.mjs scripts/qa-environment-contract.test.mjs",
     "test:preview-routes": "node scripts/preview-route-smoke.mjs",
+    "test:qa-dashboards": "node scripts/qa-dashboard-auth-smoke.mjs",
     "verify:legal": "node scripts/verify-legal-publication.mjs"
   },
   "dependencies": {
