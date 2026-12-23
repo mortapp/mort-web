@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireUser } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, EmptyState, JobCard, CategoryTile } from '@/components/ui'
 import { normalizeJobCategory, jobCategoryLabel, JOB_CATEGORIES } from '@/lib/categories'
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 const FEATURED_CATEGORIES = JOB_CATEGORIES.map((c) => c.value)
 
 export default async function Jobs({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
-  const { supabase, user } = await requireUser()
+  const { supabase, user } = await requireRole(['teen'])
   const sp = await searchParams
   const rawCategory = sp?.category
   const category = normalizeJobCategory(rawCategory)

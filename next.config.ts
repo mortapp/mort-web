@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next'
-import { getSupabaseOrigin } from './lib/supabase/csp-origin.mjs'
+import { getCspSupabaseOrigin } from './lib/supabase/csp-origin.mjs'
 
 // This app makes network connections to the MORT Supabase project and to
 // Google Fonts (app/globals.css imports Plus Jakarta Sans from
@@ -13,10 +13,11 @@ import { getSupabaseOrigin } from './lib/supabase/csp-origin.mjs'
 // would need Next's per-request nonce middleware, verified against a live
 // deploy before shipping, per the "don't deploy a CSP that breaks required
 // functionality" standard.
-const SUPABASE_ORIGIN = getSupabaseOrigin(
+const SUPABASE_ORIGIN = getCspSupabaseOrigin(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.VERCEL_ENV,
 )
+
 const GOOGLE_FONTS_STYLESHEET_ORIGIN = 'https://fonts.googleapis.com'
 const GOOGLE_FONTS_FILE_ORIGIN = 'https://fonts.gstatic.com'
 const contentSecurityPolicy = [
@@ -25,7 +26,7 @@ const contentSecurityPolicy = [
   `style-src 'self' 'unsafe-inline' ${GOOGLE_FONTS_STYLESHEET_ORIGIN}`,
   "img-src 'self' data: blob:",
   `font-src 'self' data: ${GOOGLE_FONTS_FILE_ORIGIN}`,
-  `connect-src 'self' ${SUPABASE_ORIGIN}`,
+  `connect-src 'self'${SUPABASE_ORIGIN ? ` ${SUPABASE_ORIGIN}` : ''}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

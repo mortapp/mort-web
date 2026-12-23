@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import {
+  dashboardHomeForRole,
+  requiredRolesForPath,
+  roleMayAccessPath,
+} from '../lib/route-access.mjs'
+
+test('role homes stay on the matching dashboard', () => {
+  assert.equal(dashboardHomeForRole('teen'), '/app')
+  assert.equal(dashboardHomeForRole('adult'), '/app/adult')
+  assert.equal(dashboardHomeForRole('guardian'), '/app/guardian')
+  assert.equal(dashboardHomeForRole('admin'), '/app/admin')
+})
+
+test('role path gates deny cross-role dashboard URLs', () => {
+  assert.deepEqual(requiredRolesForPath('/app/teen/jobs'), ['teen'])
+  assert.equal(roleMayAccessPath('adult', '/app/teen/jobs'), false)
+  assert.equal(roleMayAccessPath('teen', '/app/teen/jobs'), true)
+  assert.equal(roleMayAccessPath('teen', '/app/adult/jobs'), false)
+  assert.equal(roleMayAccessPath('adult', '/app/adult/assignments'), true)
+  assert.equal(roleMayAccessPath('guardian', '/app/admin'), false)
+  assert.equal(roleMayAccessPath('admin', '/app/admin'), true)
+  assert.equal(roleMayAccessPath('admin', '/app/guardian'), true)
+  assert.equal(roleMayAccessPath('teen', '/app/notifications'), true)
+})
+
+test('teen discovery pages enforce teen role on the server', () => {
+  for (const file of [
+    '../app/app/teen/jobs/page.tsx',
+    '../app/app/teen/jobs/[id]/page.tsx',
+    '../app/app/teen/saved/page.tsx',
+    '../app/app/teen/applications/page.tsx',
+    '../app/app/teen/active/page.tsx',
+    '../app/app/teen/earnings/page.tsx',
+  ]) {
+    const source = readFileSync(new URL(file, import.meta.url), 'utf8')
+    assert.match(source, /requireRole\(\['teen'\]\)/)
+  }
+})
+
+test('adult, guardian, and admin layouts enforce server-side roles', () => {
+  assert.match(readFileSync(new URL('../app/app/adult/layout.tsx', import.meta.url), 'utf8'), /requireRole\(\['adult', 'admin'\]\)/)
+  assert.match(readFileSync(new URL('../app/app/guardian/layout.tsx', import.meta.url), 'utf8'), /requireRole\(\['guardian', 'admin'\]\)/)
+  assert.match(readFileSync(new URL('../app/app/admin/layout.tsx', import.meta.url), 'utf8'), /requireRole\(\['admin'\]\)/)
+})
+
+test('proxy enforces authentication and role gates for app routes', () => {
+  const source = readFileSync(new URL('../lib/supabase/proxy.ts', import.meta.url), 'utf8')
+  assert.match(source, /loginRedirect/)
+  assert.match(source, /requiredRolesForPath/)
+  assert.match(source, /roleMayAccessPath|requiredRoles\.includes/)
+})
