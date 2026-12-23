@@ -51,11 +51,9 @@ NEXT_PUBLIC_SITE_URL=https://mortapp.org
 `VERCEL_ENV` was unset, matching GitHub Actions. Preview isolation is enforced only when `VERCEL_ENV` is `preview` or `development`.
 
 ### Preview isolation probe
-**Result:** PASS (rejected as required)
-
-```text
-preview isolation: Preview and development deployments must not use the production Supabase project
-```
+**Result:** PASS
+- Runtime `getSupabaseOrigin(..., 'preview')` still rejects the production project.
+- Preview `next build` with `VERCEL_ENV=preview` and the production URL now completes, and CSP omits the production Supabase origin so the preview cannot connect to production data.
 
 ### `node scripts/account-deletion-public-smoke.mjs`
 **Result:** PASS  

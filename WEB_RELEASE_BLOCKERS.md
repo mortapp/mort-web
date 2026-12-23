@@ -7,8 +7,8 @@ This branch is a pull request only. It was not merged and was not deployed to pr
 
 ## Hard blockers
 
-1. **Preview Supabase project is required.**  
-   Preview and development now refuse the production project `jxbnrkasktbhtiujkhay`. If Vercel Preview is still pointed at production, the preview build will fail closed. The owner must configure a separate QA Supabase URL and publishable key for Preview. Those values were not available here.
+1. **Preview Supabase project is required for authenticated preview QA.**  
+   Preview runtime clients refuse the production project `jxbnrkasktbhtiujkhay`. Preview builds can still complete, but dashboards and auth will not talk to production data. The owner must configure a separate QA Supabase URL and publishable key for Preview before signed-in preview testing. Those values were not available here.
 
 2. **Authenticated role isolation is not live-tested.**  
    Server layouts, page gates, and proxy checks are in place, but teen/adult/guardian/staff sessions, cross-user IDs, and revoked guardian links were not exercised against production RLS.
