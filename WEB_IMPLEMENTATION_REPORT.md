@@ -1,49 +1,43 @@
 # MORT Web Implementation Report
 
 **Date:** 2026-12-23  
-**Branch:** `cursor/mort-web-complete-1a88`  
-**Base:** `main`
+**Branch:** `cursor/mort-web-dashboards-qa-bc4e`  
+**Base:** `cursor/mort-web-complete-1a88` (PR #49)  
+**Implementation commit:** `041c2f5dd188c010592936ba03b40e553280c814`  
+**Prior PR #49 commits preserved:** `6c15265`, `3e87f72`
 
-This change builds on the existing production website. It does not replace the marketplace backend, does not modify `/safety` pages, and does not deploy to production.
+This change builds on PR #49. It does not replace the marketplace backend, does not modify `/safety` pages or `legal.mortapp.org`, and does not deploy to production.
 
-## Public website
-- Default theme is now dark, with light remaining available through the existing toggle.
-- Theme tokens keep a near-black foundation and add a restrained blue accent beside silver text.
-- Marketing copy now describes MORT as a local marketplace for eligible teens 13–17, adults/businesses, and guardians.
-- Unsupported safety guarantees, PIN claims, fake “Verified” sample posters, and employment/payroll implications were removed or qualified.
-- A guardians section and guardian signup CTA were added.
-- Mobile homepage overflow, missing section navigation, clipped header actions, and leftover light-theme hero overlays were fixed.
-- SEO: metadata base, Open Graph, `robots.txt`, and `sitemap.xml`. Login and signup are `noindex`.
-- Skip link and page-level `main` landmarks were added.
+## Staff dashboards
+- Report status updates call `admin_update_report_status` with UUID, allowed statuses (`reviewing`, `resolved`, `dismissed`), and a 10–500 character reason. Failures redirect with the backend error.
+- Message moderation loads `list_message_moderation_queue` and records `mort_moderate_message` decisions: `approved`, `blocked`, `removed`.
+- Payment disputes load from `payment_disputes` when readable and record `review_payment_dispute` decisions. Disputed applications remain visible as marketplace records.
+- Support uses RPCs (`list_my_support_tickets`, `create_support_conversation`, `get_my_support_ticket_thread`, `post_support_ticket_message`, `support_staff_list_queue`, `support_staff_change_status`, `support_staff_post_reply`). Direct `support_tickets` / `support_ticket_messages` queries remain forbidden. Missing RPCs fail closed to email/Safety Center.
 
-## Authentication and authorization
-- Proxy now redirects unauthenticated `/app` traffic to login and enforces role gates for teen, adult, guardian, admin, and challenges paths.
-- Teen job, job-detail, saved-job, and challenges pages now call `requireRole`.
-- Guardian layout now allows `guardian` and `admin`, matching the page and pause action.
-- `/app` sends adults, guardians, and admins to their role homes and shows a teen overview for teens.
-- `lib/site-url.ts` now reuses the stricter `safeNext` implementation.
-- Auth callback routes were preserved.
+## Payments
+- Teen, adult, guardian, and staff payment pages show role-specific visibility plus `get_my_stripe_payout_status` and `get_stripe_runtime_status`.
+- Guardian payment authorization lives at `/app/guardian/payments`, separate from Guardian Mode pause/oversight.
+- Live charges, transfers, and payouts remain disabled. Preference writes stay fail-closed.
 
-## Dashboards
-- Teen overview: jobs, applications, active work, earnings, messages, notifications, settings.
-- Notifications page: recent in-app activity from applications, messages, and authorized guardian safety pings. Copy states that web push/SMS/email alerts are not sent.
-- Adult assignments and reviews pages. Reviews fail closed if the backend table is unavailable.
-- Staff dashboard adds Disputes and Moderation tabs using existing application and message records. Status changes remain unavailable where no staff RPC exists.
-- Support remains fail-closed with email/Safety Center guidance.
+## Advertising and teen privacy
+- Web ad policy: no dashboard home banner ads for teens or adults; teens never receive rewarded-ad requests; guardians cannot control teen reward ads; adult personalized ads remain available with opt-out on Profile.
+- The website still does not load an ad SDK.
 
-## Environment isolation
+## Environment isolation and headers
 - Production still requires `https://jxbnrkasktbhtiujkhay.supabase.co`.
-- Preview and development now reject that production project.
-- Preview no longer falls back to the production origin when the URL is missing.
-- Server, browser, proxy, and password-guard configuration all use the same origin check.
-- `.env.local.example` now documents QA/local placeholders instead of the production project URL.
+- Preview and development still refuse that production project.
+- The retired project `rakjydmgwwgtdislanbt` is refused in every environment.
+- Existing CSP, frame, referrer, and permission headers remain in place.
 
-## Tests
-- Added route-access, preview-isolation, and public-copy contract tests.
-- Fixed a pre-existing lint error in the date-of-birth age input.
+## Design
+- Dark theme keeps near-black background and charcoal surfaces.
+- Accent restored to `#00FF88` for links, focus, and the homepage mark.
+
+## Legal
+- Added `LEGAL_READINESS_REGISTER.md` marked `draft_attorney_review`.
+- No legal entity, address, registration number, or counsel approval was invented.
 
 ## Intentionally unchanged
 - `/safety`, `/app/safety`, `/legal/safety`
 - `legal.mortapp.org`
 - Production environment variables, domains, and deployments
-- Support-ticket schema and payment processing
