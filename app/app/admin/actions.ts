@@ -51,8 +51,57 @@ export async function reviewVerificationCase(formData: FormData) {
 }
 
 export async function updateReportStatus(formData: FormData) {
-  await requireRole(['admin'])
-  fail('Report status changes are unavailable: the production backend does not expose a staff report-review RPC yet.')
+  const { supabase } = await requireRole(['admin'])
+  if (process.env.MORT_ADMIN_REPORT_REVIEW_ENABLED !== 'true') {
+    fail('Report-review controls are disabled until the audited database migration is deployed and approved.')
+  }
+  const reportId = v(formData, 'report_id') || ''
+  const status = v(formData, 'status') || ''
+  const severity = v(formData, 'severity') || ''
+  const reason = v(formData, 'reason') || ''
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reportId)) {
+    fail('Invalid report. Refresh the queue and try again.')
+  }
+  if (!['open', 'triaged', 'investigating', 'resolved', 'dismissed'].includes(status)) {
+    fail('Choose a valid report status.')
+  }
+  if (!['low', 'normal', 'high', 'critical'].includes(severity)) {
+    fail('Choose a valid report severity.')
+  }
+  if (reason.length < 10 || reason.length > 1000) {
+    fail('Enter an audit reason between 10 and 1,000 characters.')
+  }
+
+  const { data, error } = await supabase.rpc('admin_update_safety_report_v1', {
+    p_report_id: reportId,
+    p_status: status,
+    p_severity: severity,
+    p_reason: reason,
+  })
+
+  if (error) {
+    if (error.code === 'PGRST202') {
+      fail('The audited report-review backend is not deployed yet. No report changes were made.')
+    }
+    fail('Report review failed. Refresh the queue and try again.')
+  }
+  if (data?.ok !== true || String(data.report_id).toLowerCase() !== reportId.toLowerCase()) {
+    const messages: Record<string, string> = {
+      staff_required: 'Active staff access is required to update reports.',
+      invalid_status: 'Choose a valid report status.',
+      invalid_severity: 'Choose a valid report severity.',
+      audit_reason_invalid: 'Enter an audit reason between 10 and 1,000 characters.',
+      report_not_found: 'This report no longer exists. Refresh the queue.',
+    }
+    fail(messages[data?.code] || 'Report review failed. No report changes were confirmed.')
+  }
+
+  redirect('/app/admin?message=' + encodeURIComponent(
+    data.unchanged
+      ? 'Report already had those values.'
+      : 'Report updated and recorded in the staff audit log.',
+  ))
 }
 
 export async function reviewRoleRequest(formData: FormData) {

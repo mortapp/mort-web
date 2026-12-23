@@ -24,7 +24,7 @@ export default async function Dashboard() {
     supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('status','open'),
     supabase.from('applications').select('id', { count: 'exact', head: true }).or(`teen_id.eq.${user.id}`),
     supabase.from('applications').select('id', { count: 'exact', head: true }).eq('teen_id', user.id).eq('status','accepted'),
-    supabase.from('reports').select('id', { count: 'exact', head: true }).eq('reporter_id', user.id),
+    supabase.from('safety_reports').select('id', { count: 'exact', head: true }).eq('reporter_id', user.id),
   ])
 
   const xp = profile?.xp_points || 0

@@ -29,7 +29,11 @@ try {
   assert.match(page, /href="mailto:privacy@mortapp\.org\?subject=MORT%20account%20deletion%20request"/)
   assert.doesNotMatch(page, /mortapp\.help@gmail\.com/)
   assert.match(page, /href="\/legal\/privacy"/)
-  assert.doesNotMatch(page, /<form\b|<input\b/)
+  assert.match(page, /name="email"/)
+  assert.match(page, /name="password"/)
+  assert.match(page, /name="receipt"/)
+  assert.doesNotMatch(page, /name="confirmation"|name="requestId"|Submit deletion request/)
+  assert.doesNotMatch(page, /service_role|SUPABASE_SERVICE_ROLE_KEY/)
 
   const home = await fetch(base)
   assert.equal(home.status, 200)

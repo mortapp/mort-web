@@ -5,6 +5,12 @@ import { AuthShell } from '@/components/auth-shell'
 import { Toast } from '@/components/toast'
 import { SubmitButton } from '@/components/submit-button'
 import { DateOfBirthAgeInput } from '@/components/date-of-birth-age-input'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Create a MORT account',
+  robots: { index: false, follow: false },
+}
 
 function requestedDestination(value: string | undefined) {
   return value === '/app' || value?.startsWith('/app/') ? value : '/app/teen/jobs'
@@ -32,12 +38,12 @@ export default async function Signup({ searchParams }: { searchParams?: Promise<
     <AuthShell
       mode="signup"
       kicker="Join MORT"
-      title="Start your local hustle."
-      description="MORT is for people age 13 and older. Teens find safe local work. Adults post jobs. Guardians keep everyone safe."
+      title="Create your MORT account."
+      description="MORT is for people age 13 and older. Eligible teens can look for local work. Adults and businesses can post jobs after verification. Guardians can connect for oversight."
       bullets={[
-        { icon: '↗', text: 'Teens: find dog walking, lawn care, errands, and more' },
-        { icon: '□', text: 'Adults: post jobs and hire verified teens nearby' },
-        { icon: '◎', text: 'Guardians: stay connected with safety controls' },
+        { icon: '↗', text: 'Teens 13–17: browse nearby jobs when the account is eligible' },
+        { icon: '□', text: 'Adults: post local jobs after verification' },
+        { icon: '◎', text: 'Guardians: connect with a teen and review authorized activity' },
       ]}
       journey={{
         label: 'YOUR PATH INTO MORT',
@@ -63,7 +69,7 @@ export default async function Signup({ searchParams }: { searchParams?: Promise<
               <input type="radio" name="role" value="teen" defaultChecked={role === 'teen'} />
               <span className="signup-path-option-panel">
                 <span className="signup-path-option-heading"><span>I’m a teen</span><span className="signup-path-option-age">13–17</span></span>
-                <span className="signup-path-option-description">Find safe local work and build experience.</span>
+                <span className="signup-path-option-description">Find nearby local work and build experience.</span>
                 <span className="signup-path-school-note"><strong>School email required:</strong> To continue teen onboarding, you’ll need a verified school email address on an approved school domain.</span>
               </span>
             </label>

@@ -2,7 +2,7 @@ import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, MetricCard, AdminReviewCard } from '@/components/ui'
 import { CountUp } from '@/components/count-up'
 import { LocalTabs } from '@/components/local-tabs'
-import { reviewRoleRequest, reviewVerificationCase } from './actions'
+import { reviewRoleRequest, reviewVerificationCase, updateReportStatus } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { Toast } from '@/components/toast'
@@ -12,6 +12,8 @@ export const dynamic = 'force-dynamic'
 export default async function Admin({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const sp = await searchParams
   const { supabase } = await requireRole(['admin'])
+  // Report-review mutations remain gated until the audited database RPC is deployed.
+  const reportReviewEnabled = process.env.MORT_ADMIN_REPORT_REVIEW_ENABLED === 'true'
 
   const [
     { data: verifications, error: verificationsError },
@@ -21,14 +23,20 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     { count: jobsCount, error: jobsError },
     { data: needsHelpPings, error: safetyPingsError },
     { data: proofUploads, error: proofError },
+    { data: disputedApps, error: disputesError },
+    { data: flaggedMessages, error: flaggedError },
   ] = await Promise.all([
     supabase.from('verification_cases').select('id,user_id,verification_type,status,evidence_path,submitted_at,reviewed_at,reviewer_note').order('created_at', { ascending: false }).limit(50),
-    supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(50),
+    supabase.from('safety_reports').select('id,reporter_id,reported_user_id,category,description,status,severity,immediate_danger,created_at,assigned_to').order('created_at', { ascending: false }).limit(50),
+    // Emails live in auth.users (not client-readable); the admin-gated
+    // RPC returns profiles joined with their account email.
     supabase.rpc('mort_admin_list_users_v1'),
     supabase.from('role_requests').select('id,user_id,requested_role,status,submitted_at').eq('status', 'pending').order('submitted_at', { ascending: false }).limit(100),
     supabase.from('jobs').select('id', { count: 'exact', head: true }),
     supabase.from('safety_pings').select('*').eq('status', 'needs_help').order('created_at', { ascending: false }).limit(10),
     supabase.from('proof_uploads').select('*').order('created_at', { ascending: false }).limit(20),
+    supabase.from('job_applications').select('id, status, updated_at, jobs(title), profiles!job_applications_applicant_id_fkey(display_name)').eq('status', 'disputed').order('updated_at', { ascending: false }).limit(50),
+    supabase.from('messages').select('id, conversation_id, body, created_at, moderation_status').eq('moderation_status', 'flagged').order('created_at', { ascending: false }).limit(30),
   ])
 
   const signedUrls: Record<string, string> = {}
@@ -86,10 +94,40 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     <div className="grid two">
       {reportsError && <div className="warning-box" role="alert">Reports could not be loaded. Refresh and try again.</div>}
       {!reportsError && !reports?.length && <p style={{ fontSize: 13 }}>No reports filed.</p>}
-      {!reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Reports are view-only: production has no staff report-review RPC.</div>}
+      {!reportReviewEnabled && !reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Report-review controls are disabled until the audited database migration is deployed and MORT_ADMIN_REPORT_REVIEW_ENABLED is enabled.</div>}
+      {reportReviewEnabled && !reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Every status or severity change requires a staff reason and is written to the audit log.</div>}
       {(reports || []).map((r: any) => (
-        <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.reason} subtitle={r.details} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
-          <p className="muted" style={{ marginTop: 10 }}>Read-only: the production backend does not currently expose a staff report-status RPC.</p>
+        <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.category} subtitle={r.description} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
+          <p className="muted" style={{ marginTop: 10 }}>Severity: {r.severity} · Immediate danger: {r.immediate_danger ? 'Yes' : 'No'}.</p>
+          {reportReviewEnabled ? (
+            <form action={updateReportStatus} className="row-actions" style={{ marginTop: 12 }}>
+              <input type="hidden" name="report_id" value={r.id} />
+              <div className="grid two" style={{ gap: 10 }}>
+                <div>
+                  <label className="small" htmlFor={`report-status-${r.id}`}>Status</label>
+                  <select id={`report-status-${r.id}`} name="status" defaultValue={r.status} required>
+                    <option value="open">Open</option>
+                    <option value="triaged">Triaged</option>
+                    <option value="investigating">Investigating</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="dismissed">Dismissed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="small" htmlFor={`report-severity-${r.id}`}>Severity</label>
+                  <select id={`report-severity-${r.id}`} name="severity" defaultValue={r.severity} required>
+                    <option value="low">Low</option>
+                    <option value="normal">Normal</option>
+                    <option value="high">High</option>
+                    <option value="critical">Critical</option>
+                  </select>
+                </div>
+              </div>
+              <label className="small" htmlFor={`report-reason-${r.id}`}>Staff decision reason (required)</label>
+              <textarea id={`report-reason-${r.id}`} name="reason" minLength={10} maxLength={1000} rows={2} required placeholder="Explain the moderation decision for the audit log." style={{ width: '100%', marginBottom: 8 }} />
+              <SubmitButton>Save report review</SubmitButton>
+            </form>
+          ) : <p className="muted" style={{ marginTop: 10 }}>Staff status changes are temporarily disabled.</p>}
         </AdminReviewCard>
       ))}
     </div>
@@ -130,6 +168,30 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     <div className="warning-box" role="status">
       <strong>Support inbox is not configured</strong>
       <p style={{ marginTop: 6, fontSize: 13 }}>No support-table query is attempted. The production support schema is not deployed. Users can email <a href="mailto:support@mortapp.org">support@mortapp.org</a> or use Safety Center.</p>
+    </div>
+  )
+
+  const disputesContent = (
+    <div className="grid two">
+      {disputesError && <div className="warning-box" role="alert">Disputed applications could not be loaded. Refresh and try again.</div>}
+      {!disputesError && !disputedApps?.length && <p style={{ fontSize: 13 }}>No disputed applications are visible to this staff account.</p>}
+      {(disputedApps || []).map((application: any) => (
+        <AdminReviewCard key={application.id} icon="⚖️" iconColor="yellow" title={application.jobs?.title || 'Disputed application'} subtitle={application.profiles?.display_name || 'Applicant'} meta={application.updated_at ? `updated ${new Date(application.updated_at).toLocaleString()}` : undefined} status={application.status}>
+          <p className="muted" style={{ marginTop: 10 }}>Read-only: dispute resolution stays with the backend workflow. This dashboard does not change application status.</p>
+        </AdminReviewCard>
+      ))}
+    </div>
+  )
+
+  const moderationContent = (
+    <div className="grid two">
+      {flaggedError && <div className="warning-box" role="alert">Flagged messages could not be loaded. Refresh and try again.</div>}
+      {!flaggedError && !flaggedMessages?.length && <p style={{ fontSize: 13 }}>No flagged messages are visible to this staff account.</p>}
+      {(flaggedMessages || []).map((message: any) => (
+        <AdminReviewCard key={message.id} icon="🛡️" iconColor="yellow" title="Flagged message" subtitle={message.body} meta={message.created_at ? new Date(message.created_at).toLocaleString() : undefined} status={message.moderation_status}>
+          <p className="muted" style={{ marginTop: 10 }}>Conversation {String(message.conversation_id || '').slice(0, 8)}… Message removal is not offered until a staff moderation RPC is confirmed.</p>
+        </AdminReviewCard>
+      ))}
     </div>
   )
 
@@ -202,7 +264,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
 
   return (
     <div className={`${styles.dashboard} mort-admin-dashboard`}>
-      <PageHeaderWithActions title="Admin HQ" eyebrow="Moderation" description="Review verifications and activation requests. Support stays closed until its database schema is deployed." />
+      <PageHeaderWithActions title="Staff dashboard" eyebrow="Administration" description="Review users, verification, reports, disputes, flagged messages, and proof. Support stays closed until its database schema is deployed." />
       <Toast message={sp?.error || sp?.message} variant={sp?.error ? 'error' : 'default'} />
       {safetyPingsError && <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>Safety pings could not be loaded; the dashboard may be incomplete.</div>}
 
@@ -228,6 +290,8 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
         tabs={[
           { key: 'verifications', label: 'Verifications', icon: '✅', badge: pendingVerifications, content: verificationsContent },
           { key: 'reports', label: 'Reports', icon: '⚠️', badge: openReports, content: reportsContent },
+          { key: 'disputes', label: 'Disputes', icon: '⚖️', badge: disputedApps?.length || 0, content: disputesContent },
+          { key: 'moderation', label: 'Moderation', icon: '🛡️', badge: flaggedMessages?.length || 0, content: moderationContent },
           { key: 'proof', label: 'Proof review', icon: '📸', content: proofContent },
           { key: 'tickets', label: 'Support', icon: '🎧', content: ticketsContent },
           { key: 'users', label: 'Users', icon: '👤', badge: pendingRoleRequests.length, content: usersContent },

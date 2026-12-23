@@ -4,6 +4,12 @@ import { updatePassword } from '@/app/(auth)/actions'
 import { AuthShell } from '@/components/auth-shell'
 import { Toast } from '@/components/toast'
 import { SubmitButton } from '@/components/submit-button'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Update your MORT password',
+  robots: { index: false, follow: false },
+}
 
 export default async function UpdatePassword({ searchParams }: { searchParams?: Promise<Record<string, string>> }) {
   const sp = await searchParams

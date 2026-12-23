@@ -53,7 +53,7 @@ function ToastInner({ message, variant = 'default' }: Props) {
   return (
     <div className="toast-stack">
       <div className={`toast ${isError ? 'error-toast' : ''} ${leaving ? 'leaving' : ''}`} role={isError ? 'alert' : 'status'} aria-live={isError ? 'assertive' : 'polite'}>
-        <span style={{ fontSize: 15, lineHeight: 1 }}>{isError ? '⚠️' : '✅'}</span>
+        <span style={{ fontSize: 15, lineHeight: 1 }}>{isError ? '⚠️' : /sign in|continue/i.test(message) ? 'ℹ️' : '✅'}</span>
         <span style={{ flex: 1 }}>{message}</span>
         <button className="toast-close" onClick={dismiss} aria-label="Dismiss">✕</button>
       </div>
