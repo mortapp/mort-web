@@ -8,8 +8,11 @@ import {
   validateDisputeReview,
   validateMessageModeration,
   validateReportStatusUpdate,
+  validateJobReview,
+  validateAccountRestore,
+  validateProofReview,
+  validateSupportStatusChange,
 } from '@/lib/staff-moderation.mjs'
-import { validateSupportStatusChange } from '@/lib/staff-moderation.mjs'
 
 function v(fd: FormData, k: string) {
   const x = fd.get(k)
@@ -203,4 +206,68 @@ export async function reviewRoleRequest(formData: FormData) {
 
   const outcome = decision === 'approve' ? 'approved' : 'rejected'
   redirect(`/app/admin?message=${encodeURIComponent(`Activation request ${outcome}.`)}`)
+}
+
+export async function reviewJob(formData: FormData) {
+  const { supabase } = await requireRole(['admin'])
+  const parsed = validateJobReview({
+    jobId: v(formData, 'job_id'),
+    approve: v(formData, 'decision') === 'approve' ? true : v(formData, 'decision') === 'reject' ? false : null,
+    reason: v(formData, 'reason'),
+  })
+  if ('error' in parsed) fail(parsed.error)
+
+  const { data, error } = await supabase.rpc('mort_review_job', {
+    p_job_id: parsed.jobId,
+    p_approve: parsed.approve,
+    p_reason: parsed.reason,
+  })
+  if (error || !rpcSucceeded(data)) {
+    fail(`Job review failed: ${rpcFailureMessage(error, data, 'The staff job-review RPC rejected this action.')}`)
+  }
+  revalidatePath('/app/admin')
+  redirect(`/app/admin?message=${encodeURIComponent(parsed.approve ? 'Job approved.' : 'Job rejected.')}`)
+}
+
+export async function restoreAccountStatus(formData: FormData) {
+  const { supabase } = await requireRole(['admin'])
+  const parsed = validateAccountRestore({
+    userId: v(formData, 'user_id'),
+    reason: v(formData, 'reason'),
+  })
+  if ('error' in parsed) fail(parsed.error)
+
+  const { data, error } = await supabase.rpc('admin_set_account_status_v2', {
+    p_user_id: parsed.userId,
+    p_status: 'active',
+    p_reason_code: 'safety_report_related',
+    p_reason: parsed.reason,
+    p_expires_at: null,
+  })
+  if (error || !rpcSucceeded(data)) {
+    fail(`Account restoration failed: ${rpcFailureMessage(error, data, 'The account-status RPC rejected this action.')}`)
+  }
+  revalidatePath('/app/admin')
+  redirect('/app/admin?message=' + encodeURIComponent('Account restored to active.'))
+}
+
+export async function staffReviewProof(formData: FormData) {
+  const { supabase } = await requireRole(['admin'])
+  const parsed = validateProofReview({
+    proofId: v(formData, 'proof_id'),
+    action: v(formData, 'action'),
+    note: v(formData, 'note'),
+  })
+  if ('error' in parsed) fail(parsed.error)
+
+  const { data, error } = await supabase.rpc('review_application_proof', {
+    p_proof_id: parsed.proofId,
+    p_action: parsed.action,
+    p_note: parsed.note,
+  })
+  if (error || !rpcSucceeded(data)) {
+    fail(`Proof review failed: ${rpcFailureMessage(error, data, 'The proof-review RPC rejected this action.')}`)
+  }
+  revalidatePath('/app/admin')
+  redirect(`/app/admin?message=${encodeURIComponent(`Proof ${parsed.action === 'approve' ? 'approved' : 'rejected'}.`)}`)
 }

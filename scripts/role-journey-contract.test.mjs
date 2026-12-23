@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { roleMayAccessPath } from '../lib/route-access.mjs'
+
+function read(path) {
+  return readFileSync(new URL(path, import.meta.url), 'utf8')
+}
+
+test('teen journey pages cover discovery, applications, evidence, earnings, and reviews', () => {
+  assert.match(read('../app/app/teen/jobs/page.tsx'), /sanitizeJobSearch/)
+  assert.match(read('../app/app/teen/jobs/page.tsx'), /name="category"/)
+  assert.match(read('../app/app/teen/applications/page.tsx'), /appsError/)
+  assert.match(read('../app/app/teen/active/page.tsx'), /ProofUpload/)
+  assert.match(read('../app/app/teen/earnings/page.tsx'), /appsError/)
+  assert.match(read('../app/app/teen/reviews/page.tsx'), /requireRole\(\['teen'\]\)/)
+  assert.match(read('../app/app/teen/saved/page.tsx'), /savedError/)
+})
+
+test('adult journey pages cover posting, applicants, assignments, proof review, and completion', () => {
+  assert.match(read('../app/app/adult/post-job/page.tsx'), /postJob/)
+  assert.match(read('../app/app/adult/applications/page.tsx'), /setApplicationStatus/)
+  assert.match(read('../app/app/adult/assignments/page.tsx'), /job_assignments/)
+  assert.match(read('../app/app/adult/jobs/[id]/page.tsx'), /reviewApplicationProof/)
+  assert.match(read('../app/app/adult/jobs/[id]/page.tsx'), /completeJobAfterProof/)
+  assert.match(read('../app/app/adult/reviews/page.tsx'), /reviews/)
+  assert.match(read('../app/app/adult/actions.ts'), /review_application_proof/)
+  assert.match(read('../app/app/adult/actions.ts'), /complete_job_after_proof/)
+})
+
+test('guardian journey keeps payment authorization separate and wires consent plus unlink', () => {
+  const guardian = read('../app/app/guardian/page.tsx')
+  const payments = read('../app/app/guardian/payments/page.tsx')
+  const actions = read('../app/app/guardian/actions.ts')
+  assert.match(guardian, /\/app\/guardian\/payments/)
+  assert.match(guardian, /Payment authorization is a separate page/)
+  assert.match(actions, /mort_set_guardian_consent/)
+  assert.match(actions, /unlink_guardian/)
+  assert.match(payments, /requireRole\(\['guardian', 'admin'\]\)/)
+  assert.doesNotMatch(payments, /setTeenPaused/)
+  assert.match(payments, /does not create live Stripe accounts/)
+})
+
+test('staff journey wires job review, proof review, account restore, incidents, and audit visibility', () => {
+  const page = read('../app/app/admin/page.tsx')
+  const actions = read('../app/app/admin/actions.ts')
+  assert.match(actions, /mort_review_job/)
+  assert.match(actions, /admin_set_account_status_v2/)
+  assert.match(actions, /review_application_proof/)
+  assert.match(page, /reviewJob/)
+  assert.match(page, /restoreAccountStatus/)
+  assert.match(page, /staffReviewProof/)
+  assert.match(page, /incident_cases/)
+  assert.match(page, /admin_action_logs/)
+  assert.doesNotMatch(page, /from\('support_tickets'\)/)
+})
+
+test('safety center is available to every signed-in role without teen-only bounce', () => {
+  const safety = read('../app/app/safety/page.tsx')
+  assert.match(safety, /requireUser\(\)/)
+  assert.doesNotMatch(safety, /requireRole\(\['teen'\]\)/)
+  assert.match(safety, /isTeen/)
+})
+
+test('cross-role path gates deny unauthorized dashboard URLs', () => {
+  assert.equal(roleMayAccessPath('teen', '/app/adult/post-job'), false)
+  assert.equal(roleMayAccessPath('adult', '/app/teen/reviews'), false)
+  assert.equal(roleMayAccessPath('guardian', '/app/teen/jobs'), false)
+  assert.equal(roleMayAccessPath('teen', '/app/guardian/payments'), false)
+  assert.equal(roleMayAccessPath('adult', '/app/admin'), false)
+  assert.equal(roleMayAccessPath('admin', '/app/admin'), true)
+  assert.equal(roleMayAccessPath('teen', '/app/safety'), true)
+  assert.equal(roleMayAccessPath('adult', '/app/safety'), true)
+})

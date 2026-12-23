@@ -71,7 +71,7 @@ export default async function GuardianPayments() {
           </div>
         )}
         <p className="muted" style={{ marginTop: 12, fontSize: 13 }}>
-          Revocation of a payment authorization, when the payment provider supports it, must be completed through the authorized payment workflow. This website currently shows status only and does not create live Stripe accounts.
+          Connect onboarding is not started from this website while live payments remain disabled. If a payout account is later restricted or revoked, that status appears above. Revocation of a payment authorization, when the payment provider supports it, must be completed through the authorized payment workflow. This page does not create live Stripe accounts.
         </p>
       </div>
     </>

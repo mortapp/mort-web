@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 export default async function Saved() {
   const { supabase, user } = await requireRole(['teen'])
   // Production model: saved_jobs (user_id, job_id) joined to jobs.
-  const { data: saved } = await supabase
+  const { data: saved, error: savedError } = await supabase
     .from('saved_jobs')
     .select('job_id, jobs(*)')
     .eq('user_id', user.id)
@@ -16,7 +16,8 @@ export default async function Saved() {
   return (
     <>
       <PageHeaderWithActions title="Saved jobs" eyebrow="Teen" description="Jobs you've bookmarked to apply to later." />
-      {!items.length ? (
+      {savedError && <div className="warning-box" role="alert">Saved jobs could not be loaded. Refresh and try again.</div>}
+      {!savedError && !items.length ? (
         <EmptyState icon="🔖" title="No saved jobs" text="Save jobs from the job detail page." href="/app/teen/jobs" action="Browse jobs" />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

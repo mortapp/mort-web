@@ -11,9 +11,10 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
       <div className="empty-icon">⚠️</div>
       <h3>Something went wrong</h3>
       <p>{error.message || 'An unexpected error occurred loading this page.'}</p>
-      <button className="btn primary" style={{ marginTop: 12 }} onClick={() => reset()}>
-        Try again
-      </button>
+      <div className="row-actions" style={{ marginTop: 12, justifyContent: 'center' }}>
+        <button className="btn primary" onClick={() => reset()}>Try again</button>
+        <a className="btn ghost" href="/app">Back to dashboard</a>
+      </div>
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, EmptyState, JobCard, CategoryTile } from '@/components/ui'
 import { normalizeJobCategory, jobCategoryLabel, JOB_CATEGORIES } from '@/lib/categories'
+import { jobSearchFilter, sanitizeJobSearch } from '@/lib/search.mjs'
 export const dynamic = 'force-dynamic'
 
 const FEATURED_CATEGORIES = JOB_CATEGORIES.map((c) => c.value)
@@ -12,7 +13,8 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
   const sp = await searchParams
   const rawCategory = sp?.category
   const category = normalizeJobCategory(rawCategory)
-  const q = sp?.q
+  const q = sanitizeJobSearch(sp?.q || '')
+  const searchFilter = jobSearchFilter(q)
 
   // Guardian pause state lives on the profile (guardian_paused), maintained by
   // the guarded mort_set_guardian_pause_v1 RPC.
@@ -29,7 +31,7 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
 
   let query = supabase.from('jobs').select('*').eq('status','open').order('created_at',{ascending:false}).limit(60)
   if (category) query = query.eq('category', category)
-  if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`)
+  if (searchFilter) query = query.or(searchFilter)
   const { data: jobs, error } = await query
 
   return (
@@ -53,6 +55,7 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
       {/* Search */}
       <div className="card" style={{marginBottom:24}}>
         <form style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'flex-end'}}>
+          {category && <input type="hidden" name="category" value={category} />}
           <label style={{flex:1,minWidth:200}}>
             Search jobs
             <input name="q" placeholder="Dog walking, tutoring, lawn..." defaultValue={q||''} />
@@ -72,7 +75,7 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
               category={c}
               count={counts[c] || 0}
               active={category === c}
-              href={`/app/teen/jobs?category=${encodeURIComponent(c)}`}
+              href={`/app/teen/jobs?category=${encodeURIComponent(c)}${q ? `&q=${encodeURIComponent(q)}` : ''}`}
             />
           ))}
         </div>

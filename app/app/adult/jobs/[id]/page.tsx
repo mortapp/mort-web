@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto'
+import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, CategoryPill } from '@/components/ui'
-import { setApplicationStatus } from '../../actions'
+import { completeJobAfterProof, reviewApplicationProof, setApplicationStatus } from '../../actions'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { SubmitButton } from '@/components/submit-button'
+import { Toast } from '@/components/toast'
 export const dynamic = 'force-dynamic'
 
-export default async function AdultJobDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdultJobDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<Record<string,string>> }) {
   const { id } = await params
+  const sp = await searchParams
   const { supabase, user, profile } = await requireRole(['adult','admin'])
 
   const [{ data: job, error: jobError }, { data: apps, error: appsError }] = await Promise.all([
@@ -15,9 +18,9 @@ export default async function AdultJobDetail({ params }: { params: Promise<{ id:
     supabase.from('job_applications').select('*, profiles!job_applications_applicant_id_fkey(display_name, username, city, region)').eq('job_id', id).order('created_at', { ascending: false }),
   ])
 
-  if (jobError) return <div className="error" role="alert">Job could not be loaded. Refresh and try again.</div>
-  if (!job) return <div className="error">Job not found</div>
-  if (profile?.role !== 'admin' && job.poster_id !== user.id) return <div className="error">You can only view applicants for jobs you posted.</div>
+  if (jobError) return <div className="error" role="alert">Job could not be loaded. Refresh and try again. <Link href="/app/adult/jobs">Back to my jobs</Link></div>
+  if (!job) return <div className="error">Job not found. <Link href="/app/adult/jobs">Back to my jobs</Link></div>
+  if (profile?.role !== 'admin' && job.poster_id !== user.id) return <div className="error">You can only view applicants for jobs you posted. <Link href="/app/adult/jobs">Back to my jobs</Link></div>
 
   const appIds = (apps || []).map((a: any) => a.id)
   const { data: proofRows, error: proofError } = appIds.length
@@ -44,9 +47,11 @@ export default async function AdultJobDetail({ params }: { params: Promise<{ id:
   return (
     <>
       <PageHeaderWithActions title={job.title} eyebrow="Applicant review">
+        <Link href="/app/adult/jobs" className="btn ghost sm">← My jobs</Link>
         <CategoryPill category={job.category} />
         <Status value={job.status} />
       </PageHeaderWithActions>
+      <Toast message={sp?.error || sp?.message} variant={sp?.error ? 'error' : 'default'} />
 
       <div className="card" style={{ marginBottom: 24 }}>
         <p>{job.description}</p>
@@ -69,9 +74,9 @@ export default async function AdultJobDetail({ params }: { params: Promise<{ id:
           <h3>No applicants yet</h3>
           <p>Once teens apply, they&apos;ll show up here for review.</p>
         </div>
-      ) : (
+      ) : appsError ? null : (
         <div className="grid two">
-          {apps.map((a: any) => (
+          {(apps || []).map((a: any) => (
             <div className="application-card" key={a.id}>
               <div className="application-card-header">
                 <div style={{ display: 'flex', gap: 10 }}>
@@ -98,6 +103,27 @@ export default async function AdultJobDetail({ params }: { params: Promise<{ id:
                       </div>
                     ))}
                   </div>
+                  {profile?.role === 'adult' && (
+                    <div style={{ marginTop: 8 }}>
+                      {proofByApp[a.id].map((p: any) => (
+                        <form key={`review-${p.id}`} action={reviewApplicationProof} className="row-actions" style={{ marginBottom: 8 }}>
+                          <input type="hidden" name="job_id" value={job.id} />
+                          <input type="hidden" name="proof_id" value={p.id} />
+                          <input name="note" maxLength={500} placeholder="Review note" />
+                          <SubmitButton name="action" value="approve" size="sm" pendingLabel="Saving…">Approve proof</SubmitButton>
+                          <SubmitButton name="action" value="reject" variant="danger" size="sm" pendingLabel="Saving…">Reject proof</SubmitButton>
+                        </form>
+                      ))}
+                      {proofByApp[a.id][0] && (
+                        <form action={completeJobAfterProof}>
+                          <input type="hidden" name="job_id" value={job.id} />
+                          <input type="hidden" name="application_id" value={a.id} />
+                          <input type="hidden" name="proof_id" value={proofByApp[a.id][0].id} />
+                          <SubmitButton size="sm" pendingLabel="Completing…">Complete job after proof</SubmitButton>
+                        </form>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 

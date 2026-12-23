@@ -47,6 +47,7 @@ test('teen discovery pages enforce teen role on the server', () => {
     '../app/app/teen/applications/page.tsx',
     '../app/app/teen/active/page.tsx',
     '../app/app/teen/earnings/page.tsx',
+    '../app/app/teen/reviews/page.tsx',
   ]) {
     const source = readFileSync(new URL(file, import.meta.url), 'utf8')
     assert.match(source, /requireRole\(\['teen'\]\)/)

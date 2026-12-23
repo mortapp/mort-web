@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { requireRole } from '@/lib/auth'
 import { dollarsToCents } from '@/lib/money'
+import { validateProofReview } from '@/lib/staff-moderation.mjs'
 
 function v(fd: FormData,k:string){const x=fd.get(k); return x==null?null:String(x).trim()}
 function rpcText(data: any, fallback = 'The backend rejected this request.') {
@@ -137,4 +138,46 @@ export async function setJobStatus(formData: FormData) {
   if (!data?.ok) redirect(`/app/adult/jobs?error=${encodeURIComponent(rpcText(data, 'Job was not updated.'))}`)
   revalidatePath('/app/adult/jobs')
   redirect('/app/adult/jobs?message=Job updated')
+}
+
+export async function reviewApplicationProof(formData: FormData) {
+  const { supabase } = await requireRole(['adult'])
+  const jobId = v(formData, 'job_id')
+  const parsed = validateProofReview({
+    proofId: v(formData, 'proof_id'),
+    action: v(formData, 'action'),
+    note: v(formData, 'note'),
+  })
+  const back = jobId ? `/app/adult/jobs/${jobId}` : '/app/adult/jobs'
+  if ('error' in parsed) redirect(`${back}?error=${encodeURIComponent(parsed.error)}`)
+
+  const { data, error } = await supabase.rpc('review_application_proof', {
+    p_proof_id: parsed.proofId,
+    p_action: parsed.action,
+    p_note: parsed.note,
+  })
+  if (error) redirect(`${back}?error=${encodeURIComponent(error.message)}`)
+  if (data && data.ok === false) redirect(`${back}?error=${encodeURIComponent(rpcText(data, 'Proof review was rejected.'))}`)
+  revalidatePath(back)
+  redirect(`${back}?message=${encodeURIComponent(`Proof ${parsed.action === 'approve' ? 'approved' : 'rejected'}.`)}`)
+}
+
+export async function completeJobAfterProof(formData: FormData) {
+  const { supabase } = await requireRole(['adult'])
+  const jobId = v(formData, 'job_id')
+  const applicationId = v(formData, 'application_id')
+  const proofId = v(formData, 'proof_id')
+  const back = jobId ? `/app/adult/jobs/${jobId}` : '/app/adult/jobs'
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+  if (!applicationId || !proofId || !uuid.test(applicationId) || !uuid.test(proofId)) redirect(`${back}?error=${encodeURIComponent('Missing application or proof for completion.')}`)
+
+  const { data, error } = await supabase.rpc('complete_job_after_proof', {
+    p_application_id: applicationId,
+    p_proof_id: proofId,
+  })
+  if (error) redirect(`${back}?error=${encodeURIComponent(error.message)}`)
+  if (data && data.ok === false) redirect(`${back}?error=${encodeURIComponent(rpcText(data, 'Job completion was rejected.'))}`)
+  revalidatePath(back)
+  revalidatePath('/app/adult/assignments')
+  redirect(`${back}?message=${encodeURIComponent('Job marked complete after proof review.')}`)
 }

@@ -11,6 +11,7 @@ const weeklyChallenge = {
   total: 2,
 }
 
+
 const challenges = [
   {
     icon: '🐕',
@@ -96,8 +97,17 @@ const challenges = [
 ]
 
 export default async function Challenges() {
-  const { profile } = await requireRole(['teen', 'admin'])
+  const { supabase, user, profile } = await requireRole(['teen', 'admin'])
   const xp = profile?.xp_points || 0
+  const { data: apps } = await supabase
+    .from('job_applications')
+    .select('id, status, created_at, jobs(status, category, pay_amount_cents)')
+    .eq('applicant_id', user.id)
+  const completedJobs = (apps || []).filter((app: any) => app.jobs?.status === 'completed')
+  const completedCount = completedJobs.length
+  const dogWalks = completedJobs.filter((app: any) => String(app.jobs?.category || '').toLowerCase().includes('pet')).length
+  const earningsDollars = Math.round(completedJobs.reduce((sum: number, app: any) => sum + (app.jobs?.pay_amount_cents || 0), 0) / 100)
+  const appliedQuickly = (apps || []).length > 0 ? 1 : 0
 
   function getLevelInfo(xp: number) {
     if (xp < 100) return { level: 1, name: 'New Hustler', next: 100 }
@@ -154,10 +164,10 @@ export default async function Challenges() {
         <div style={{marginTop:16}}>
           <div style={{display:'flex',justifyContent:'space-between',fontSize:12,color:'var(--muted)',marginBottom:6}}>
             <span>Progress</span>
-            <span>{weeklyChallenge.progress}/{weeklyChallenge.total} jobs</span>
+            <span>{Math.min(completedCount, weeklyChallenge.total)}/{weeklyChallenge.total} jobs</span>
           </div>
           <div className="xp-bar-wrap">
-            <div className="xp-bar" style={{width:`${(weeklyChallenge.progress/weeklyChallenge.total)*100}%`}} />
+            <div className="xp-bar" style={{width:`${(Math.min(completedCount, weeklyChallenge.total)/weeklyChallenge.total)*100}%`}} />
           </div>
         </div>
       </div>
@@ -165,7 +175,13 @@ export default async function Challenges() {
       {/* All challenges */}
       <h3 style={{marginBottom:16}}>All challenges</h3>
       <div className="grid three">
-        {challenges.map(c => (
+        {challenges.map(c => {
+          const progress = c.title === 'Dog Walker' ? Math.min(dogWalks, c.total)
+            : c.title === 'Fast Responder' ? Math.min(appliedQuickly, c.total)
+            : c.title === '5-Star Worker' ? 0
+            : c.title.includes('100') || c.total === 100 ? Math.min(earningsDollars, c.total)
+            : Math.min(completedCount, c.total)
+          return (
           <div key={c.title} className={`challenge-card ${c.active ? 'active-challenge' : ''}`}>
             <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:8,marginBottom:12}}>
               <div className="icon-tile-sm">{c.icon}</div>
@@ -176,14 +192,15 @@ export default async function Challenges() {
             <div>
               <div style={{display:'flex',justifyContent:'space-between',fontSize:11,color:'var(--muted)',marginBottom:5}}>
                 <span>Progress</span>
-                <span>{c.progress}/{c.total}</span>
+                <span>{progress}/{c.total}</span>
               </div>
               <div className="xp-bar-wrap">
-                <div className="xp-bar" style={{width:`${(c.progress/c.total)*100}%`}} />
+                <div className="xp-bar" style={{width:`${(progress/c.total)*100}%`}} />
               </div>
             </div>
           </div>
-        ))}
+          )
+        })}
       </div>
 
       {/* Safety note */}

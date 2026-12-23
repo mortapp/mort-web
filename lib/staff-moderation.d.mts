@@ -41,6 +41,23 @@ export function validateSupportReply(input: {
   message?: string | null
 }): { ok: true; ticketId: string; message: string } | { ok: false; error: string }
 
+export function validateJobReview(input: {
+  jobId?: string | null
+  approve?: boolean | null
+  reason?: string | null
+}): { ok: true; jobId: string; approve: boolean; reason: string } | { ok: false; error: string }
+
+export function validateAccountRestore(input: {
+  userId?: string | null
+  reason?: string | null
+}): { ok: true; userId: string; reason: string } | { ok: false; error: string }
+
+export function validateProofReview(input: {
+  proofId?: string | null
+  action?: string | null
+  note?: string | null
+}): { ok: true; proofId: string; action: string; note: string | null } | { ok: false; error: string }
+
 export function validateSupportStatusChange(input: {
   ticketId?: string | null
   status?: string | null

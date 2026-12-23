@@ -30,7 +30,7 @@ async function waitForServer() {
 try {
   await waitForServer()
 
-  for (const path of ['/app', '/app/teen/jobs', '/app/adult', '/app/guardian', '/app/admin', '/app/payments', '/app/support']) {
+  for (const path of ['/app', '/app/teen/jobs', '/app/teen/reviews', '/app/adult', '/app/guardian', '/app/guardian/payments', '/app/admin', '/app/payments', '/app/support', '/app/safety']) {
     const response = await fetch(base + path, { redirect: 'manual' })
     assert.equal(response.status, 307, path + ' signed-out request must redirect')
     const location = response.headers.get('location') || ''
@@ -49,6 +49,20 @@ try {
 
   const safety = await fetch(base + '/safety')
   assert.equal(safety.status, 200)
+
+  const sitemap = await fetch(base + '/sitemap.xml')
+  assert.equal(sitemap.status, 200)
+  const sitemapBody = await sitemap.text()
+  assert.match(sitemapBody, /https:\/\/mortapp\.org\/safety/)
+  assert.doesNotMatch(sitemapBody, /\/app\//)
+
+  const robots = await fetch(base + '/robots.txt')
+  assert.equal(robots.status, 200)
+  const robotsBody = await robots.text()
+  assert.match(robotsBody, /Disallow: \/app/)
+
+  const missing = await fetch(base + '/this-page-does-not-exist-mort')
+  assert.equal(missing.status, 404)
 
   console.log('Web route smoke checks passed.')
 } finally {

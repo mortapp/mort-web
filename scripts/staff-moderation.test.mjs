@@ -8,6 +8,9 @@ import {
   validateSupportReply,
   validateSupportStatusChange,
   validateSupportTicketCreate,
+  validateJobReview,
+  validateAccountRestore,
+  validateProofReview,
 } from '../lib/staff-moderation.mjs'
 
 const adminActions = readFileSync(new URL('../app/app/admin/actions.ts', import.meta.url), 'utf8')
@@ -49,11 +52,23 @@ test('support ticket validation rejects empty or oversized input', () => {
   assert.equal(validateSupportStatusChange({ ticketId: REPORT_ID, status: 'resolved', reason: 'Done' }).ok, true)
 })
 
+test('job review, account restore, and proof review validation is fail-closed', () => {
+  assert.equal(validateJobReview({ jobId: 'nope', approve: true, reason: 'Looks safe' }).ok, false)
+  assert.equal(validateJobReview({ jobId: REPORT_ID, approve: true, reason: 'Looks safe for teens.' }).ok, true)
+  assert.equal(validateAccountRestore({ userId: REPORT_ID, reason: 'short' }).ok, false)
+  assert.equal(validateAccountRestore({ userId: REPORT_ID, reason: 'Restored after staff review of the appeal.' }).ok, true)
+  assert.equal(validateProofReview({ proofId: REPORT_ID, action: 'reject', note: 'x' }).ok, false)
+  assert.equal(validateProofReview({ proofId: REPORT_ID, action: 'approve', note: '' }).ok, true)
+})
+
 test('staff actions call the real backend RPCs and fail closed', () => {
   assert.match(adminActions, /admin_update_report_status/)
   assert.match(adminActions, /mort_moderate_message/)
   assert.match(adminActions, /review_payment_dispute/)
   assert.match(adminActions, /support_staff_change_status/)
+  assert.match(adminActions, /mort_review_job/)
+  assert.match(adminActions, /admin_set_account_status_v2/)
+  assert.match(adminActions, /review_application_proof/)
   assert.match(adminActions, /requireRole\(\['admin'\]\)/)
   assert.match(adminPage, /updateReportStatus/)
   assert.match(adminPage, /moderateMessage/)

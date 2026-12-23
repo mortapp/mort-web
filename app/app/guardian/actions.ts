@@ -1,5 +1,6 @@
 'use server'
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { requireRole } from '@/lib/auth'
 
 function v(fd: FormData, k: string) {
@@ -34,4 +35,37 @@ export async function setTeenPaused(formData: FormData) {
       paused === 'true' ? 'Teen account paused. They cannot apply to jobs or message until you resume it.' : 'Teen account resumed.'
     )}`
   )
+}
+
+export async function setGuardianConsent(formData: FormData) {
+  const { supabase } = await requireRole(['guardian', 'admin'])
+  const linkId = v(formData, 'link_id')
+  const accept = v(formData, 'accept')
+  if (!linkId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(linkId)) {
+    fail('Invalid guardian link.')
+  }
+  if (accept !== 'true' && accept !== 'false') fail('Choose accept or decline for this guardian link.')
+
+  const { data, error } = await supabase.rpc('mort_set_guardian_consent', {
+    p_link_id: linkId,
+    p_accept: accept === 'true',
+  })
+  if (error) fail(`Consent update failed: ${error.message}`)
+  if (data && data.ok === false) fail(data.message || data.code || 'The backend rejected this consent update.')
+  revalidatePath('/app/guardian')
+  redirect(`/app/guardian?message=${encodeURIComponent(accept === 'true' ? 'Guardian consent recorded.' : 'Guardian consent declined.')}`)
+}
+
+export async function unlinkGuardian(formData: FormData) {
+  const { supabase } = await requireRole(['guardian', 'admin'])
+  const linkId = v(formData, 'link_id')
+  if (!linkId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(linkId)) {
+    fail('Invalid guardian link.')
+  }
+
+  const { data, error } = await supabase.rpc('unlink_guardian', { p_link_id: linkId })
+  if (error) fail(`Unlink failed: ${error.message}`)
+  if (data && data.ok === false) fail(data.message || data.code || 'The backend rejected this unlink request.')
+  revalidatePath('/app/guardian')
+  redirect(`/app/guardian?message=${encodeURIComponent('Guardian link revoked.')}`)
 }

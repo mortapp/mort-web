@@ -2,7 +2,7 @@ import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, MetricCard, AdminReviewCard } from '@/components/ui'
 import { CountUp } from '@/components/count-up'
 import { LocalTabs } from '@/components/local-tabs'
-import { moderateMessage, replyToSupportTicket, reviewPaymentDispute, reviewRoleRequest, reviewVerificationCase, updateReportStatus, updateSupportTicketStatus } from './actions'
+import { moderateMessage, replyToSupportTicket, restoreAccountStatus, reviewJob, reviewPaymentDispute, reviewRoleRequest, reviewVerificationCase, staffReviewProof, updateReportStatus, updateSupportTicketStatus } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { Toast } from '@/components/toast'
@@ -26,6 +26,9 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     { data: moderationQueue, error: flaggedError },
     { data: supportQueue, error: supportQueueError },
     { data: stripeRuntime },
+    { data: reviewJobs, error: reviewJobsError },
+    { data: incidents, error: incidentsError },
+    { data: auditLogs, error: auditLogsError },
   ] = await Promise.all([
     supabase.from('verification_cases').select('id,user_id,verification_type,status,evidence_path,submitted_at,reviewed_at,reviewer_note').order('created_at', { ascending: false }).limit(50),
     supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(50),
@@ -39,6 +42,9 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     supabase.rpc('list_message_moderation_queue', { p_limit: 30 }),
     supabase.rpc('support_staff_list_queue', { p_status: null, p_unassigned_only: false, p_limit: 50 }),
     supabase.rpc('get_stripe_runtime_status'),
+    supabase.from('jobs').select('id, title, status, city, region, created_at, poster_id').in('status', ['pending_review', 'pending', 'submitted']).order('created_at', { ascending: false }).limit(50),
+    supabase.from('incident_cases').select('id, status, created_at, summary').order('created_at', { ascending: false }).limit(30),
+    supabase.from('admin_action_logs').select('id, action, created_at, actor_id, target_id').order('created_at', { ascending: false }).limit(30),
   ])
 
   const flaggedMessages = Array.isArray(moderationQueue?.items) ? moderationQueue.items : []
@@ -139,7 +145,15 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
                   <td style={{ fontFamily: 'monospace', fontSize: 12 }}>{p.uploaded_by?.slice(0, 8)}…</td>
                   <td>{p.note || '—'}</td>
                   <td style={{ fontSize: 12 }}>{new Date(p.created_at).toLocaleString()}</td>
-                  <td>{signedUrls[p.id] ? <a href={signedUrls[p.id]} target="_blank" rel="noreferrer" className="btn sm ghost">View</a> : <span className="status muted">Unavailable</span>}</td>
+                  <td>
+                    {signedUrls[p.id] ? <a href={signedUrls[p.id]} target="_blank" rel="noreferrer" className="btn sm ghost">View</a> : <span className="status muted">Unavailable</span>}
+                    <form action={staffReviewProof} className="row-actions" style={{ marginTop: 8 }}>
+                      <input type="hidden" name="proof_id" value={p.id} />
+                      <input name="note" maxLength={500} placeholder="Review note" />
+                      <SubmitButton name="action" value="approve" size="sm" pendingLabel="Saving…">Approve</SubmitButton>
+                      <SubmitButton name="action" value="reject" variant="danger" size="sm" pendingLabel="Saving…">Reject</SubmitButton>
+                    </form>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -281,6 +295,12 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
                         <SubmitButton name="decision" value="reject" variant="danger" size="sm" pendingLabel="Rejecting…">Reject</SubmitButton>
                       </form>
                     </div>
+                  ) : user.account_status && user.account_status !== 'active' ? (
+                    <form action={restoreAccountStatus} className="row-actions">
+                      <input type="hidden" name="user_id" value={user.id} />
+                      <input name="reason" required minLength={10} maxLength={500} placeholder="Restoration reason (10+ characters)" />
+                      <SubmitButton size="sm" pendingLabel="Restoring…">Restore active</SubmitButton>
+                    </form>
                   ) : user.account_status === 'pending' ? <span className="muted">No pending activation request</span> : <span className="muted">No action</span>}
                 </td>
               </tr>
@@ -291,6 +311,41 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
           )}
         </tbody>
       </table>
+    </div>
+  )
+
+  const jobsContent = (
+    <div className="grid two">
+      {reviewJobsError && <div className="warning-box" role="alert">Job review queue could not be loaded. Refresh and try again.</div>}
+      {!reviewJobsError && !reviewJobs?.length && <p style={{ fontSize: 13 }}>No jobs are waiting for staff review.</p>}
+      {(reviewJobs || []).map((job: any) => (
+        <AdminReviewCard key={job.id} icon="💼" iconColor="blue" title={job.title || 'Job'} subtitle={[job.city, job.region].filter(Boolean).join(', ')} meta={job.created_at ? new Date(job.created_at).toLocaleString() : undefined} status={job.status}>
+          <form action={reviewJob} className="row-actions" style={{ marginTop: 12 }}>
+            <input type="hidden" name="job_id" value={job.id} />
+            <textarea name="reason" required minLength={3} maxLength={500} rows={2} placeholder="Review reason" style={{ width: '100%', marginBottom: 8 }} />
+            <SubmitButton name="decision" value="approve" size="sm" pendingLabel="Saving…">Approve job</SubmitButton>
+            <SubmitButton name="decision" value="reject" variant="danger" size="sm" pendingLabel="Saving…">Reject job</SubmitButton>
+          </form>
+        </AdminReviewCard>
+      ))}
+    </div>
+  )
+
+  const incidentsContent = (
+    <div className="grid two">
+      {incidentsError && <div className="warning-box" role="status">Incident records could not be loaded. Staff incident updates stay fail-closed until the backend queue is readable.</div>}
+      {!incidentsError && !incidents?.length && <p style={{ fontSize: 13 }}>No incident cases are visible to this staff account.</p>}
+      {(incidents || []).map((incident: any) => (
+        <AdminReviewCard key={incident.id} icon="🚨" iconColor="yellow" title={incident.summary || 'Incident case'} subtitle={incident.id} meta={incident.created_at ? new Date(incident.created_at).toLocaleString() : undefined} status={incident.status} />
+      ))}
+      <div className="card">
+        <h3 style={{ marginBottom: 8 }}>Audit trail</h3>
+        {auditLogsError && <p className="muted">Audit logs could not be loaded from the current backend.</p>}
+        {!auditLogsError && !auditLogs?.length && <p className="muted">No staff audit records are visible.</p>}
+        {(auditLogs || []).map((entry: any) => (
+          <p key={entry.id} style={{ fontSize: 12, fontFamily: 'monospace' }}>{entry.created_at ? new Date(entry.created_at).toLocaleString() : ''} · {entry.action || 'action'} · {String(entry.target_id || '').slice(0, 8)}</p>
+        ))}
+      </div>
     </div>
   )
 
@@ -333,6 +388,8 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
           { key: 'moderation', label: 'Moderation', icon: '🛡️', badge: flaggedMessages?.length || 0, content: moderationContent },
           { key: 'proof', label: 'Proof review', icon: '📸', content: proofContent },
           { key: 'tickets', label: 'Support', icon: '🎧', content: ticketsContent },
+          { key: 'jobs', label: 'Jobs', icon: '💼', badge: reviewJobs?.length || 0, content: jobsContent },
+          { key: 'incidents', label: 'Incidents', icon: '🚨', badge: incidents?.length || 0, content: incidentsContent },
           { key: 'users', label: 'Users', icon: '👤', badge: pendingRoleRequests.length, content: usersContent },
         ]}
       />

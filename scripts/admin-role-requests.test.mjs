@@ -28,5 +28,13 @@ test('role review calls the guarded RPC and requires an audit reason for rejecti
   assert.match(actions, /decision === 'reject' && \(!reason \|\| reason\.length < 3\)/)
   assert.match(actions, /pending role request not found/)
   assert.match(actions, /String\(data\)\.toLowerCase\(\) !== requestId\.toLowerCase\(\)/)
-  assert.doesNotMatch(actions, /admin_set_account_status_v2/)
+  assert.match(actions, /mort_review_role_request/)
+  assert.doesNotMatch(actions, /p_status: decision/)
+})
+
+test('account restoration is limited to the guarded active-status RPC', () => {
+  assert.match(actions, /admin_set_account_status_v2/)
+  assert.match(actions, /p_status: 'active'/)
+  assert.doesNotMatch(actions, /p_status: 'suspended'/)
+  assert.doesNotMatch(actions, /p_status: 'banned'/)
 })

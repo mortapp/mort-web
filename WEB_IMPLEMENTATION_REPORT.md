@@ -3,24 +3,49 @@
 **Date:** 2026-12-23  
 **Branch:** `cursor/mort-web-dashboards-qa-bc4e`  
 **Base:** `cursor/mort-web-complete-1a88` (PR #49)  
-**Implementation commit:** `041c2f5dd188c010592936ba03b40e553280c814`  
-**Prior PR #49 commits preserved:** `6c15265`, `3e87f72`
+**Pass:** 2 — Total Project Completion  
+**Prior implementation commits preserved:** `6c15265`, `3e87f72`, `041c2f5`, `5025e46`
 
-This change builds on PR #49. It does not replace the marketplace backend, does not modify `/safety` pages or `legal.mortapp.org`, and does not deploy to production.
+This change builds on PR #49 and the first PR #51 dashboard pass. It does not replace the marketplace backend, does not modify `/safety` pages or `legal.mortapp.org`, and does not deploy to production.
+
+## Weighted completion metrics
+
+These figures separate engineering work from launch authorization. They are not a claim that MORT is approved to launch.
+
+| Metric | Weight | Score | Rationale |
+|---|---|---|---|
+| Engineering implementation completion | 100 | **93%** | Public site, four role dashboards, staff actions, payment visibility, ad policy, and isolation are implemented. Remaining engineering gaps are live-backend confirmation of incident/audit table names, review-write workflow, and Connect onboarding while payments stay disabled. |
+| Engineering verification completion | 100 | **80%** | Automated unit, contract, typecheck, lint, build, route, and public browser checks passed. Authenticated teen/adult/guardian/staff sessions were not exercised. |
+| Cross-system integration completion | 100 | **58%** | Website RPC call sites are wired and fail closed. Production catalog grants, RLS with cross-user IDs, Stripe runtime, and a QA Supabase project remain unconfirmed. |
+| Operational readiness | 100 | **50%** | CSP, headers, preview isolation, reports, and rollback notes are in place. Preview env vars, SMTP/OAuth, monitoring, and production deploy were not performed. |
+| External launch authorization readiness | 100 | **15%** | Counsel review, owner approval, QA credentials, payment/tax review, and Terms conflict resolution are still required. |
+
+## Pass 2 dashboard and public-site work
+- Teen search now sanitizes query text and keeps category filters when searching.
+- Teen reviews page added at `/app/teen/reviews`. Applications, saved jobs, active jobs, and earnings show load errors instead of empty success.
+- Adult job detail has a back path, proof approve/reject via `review_application_proof`, and completion via `complete_job_after_proof`.
+- Guardian Mode wires consent (`mort_set_guardian_consent`) and unlink (`unlink_guardian`). Payment authorization stays on `/app/guardian/payments` and does not start live Connect onboarding.
+- In-app Safety Center is available to every signed-in role. Teen SOS/check-in tools stay teen-only. Public `/safety` was not modified.
+- Staff dashboard adds job review (`mort_review_job`), proof review, account restore-to-active (`admin_set_account_status_v2` with `p_status: active` only), incident visibility, and audit-log visibility. Missing tables fail closed.
+- Sitemap includes `/safety`. Password recovery pages are noindex. 404 and app error pages keep a recovery path.
+- Challenge progress uses recorded application/job counts where the backend returns them. Five-star progress stays at zero until a review record exists.
 
 ## Staff dashboards
-- Report status updates call `admin_update_report_status` with UUID, allowed statuses (`reviewing`, `resolved`, `dismissed`), and a 10–500 character reason. Failures redirect with the backend error.
+- Report status updates call `admin_update_report_status` with UUID, allowed statuses (`reviewing`, `resolved`, `dismissed`), and a 10–500 character reason.
 - Message moderation loads `list_message_moderation_queue` and records `mort_moderate_message` decisions: `approved`, `blocked`, `removed`.
-- Payment disputes load from `payment_disputes` when readable and record `review_payment_dispute` decisions. Disputed applications remain visible as marketplace records.
-- Support uses RPCs (`list_my_support_tickets`, `create_support_conversation`, `get_my_support_ticket_thread`, `post_support_ticket_message`, `support_staff_list_queue`, `support_staff_change_status`, `support_staff_post_reply`). Direct `support_tickets` / `support_ticket_messages` queries remain forbidden. Missing RPCs fail closed to email/Safety Center.
+- Payment disputes load from `payment_disputes` when readable and record `review_payment_dispute` decisions.
+- Support uses RPCs only. Direct `support_tickets` / `support_ticket_messages` queries remain forbidden.
 
 ## Payments
 - Teen, adult, guardian, and staff payment pages show role-specific visibility plus `get_my_stripe_payout_status` and `get_stripe_runtime_status`.
 - Guardian payment authorization lives at `/app/guardian/payments`, separate from Guardian Mode pause/oversight.
-- Live charges, transfers, and payouts remain disabled. Preference writes stay fail-closed.
+- Live charges, transfers, payouts, and Connect onboarding remain disabled.
 
 ## Advertising and teen privacy
-- Web ad policy: no dashboard home banner ads for teens or adults; teens never receive rewarded-ad requests; guardians cannot control teen reward ads; adult personalized ads remain available with opt-out on Profile.
+- No dashboard home banner ads for teens or adults.
+- Teens never receive rewarded-ad requests.
+- Guardians cannot control teen reward ads.
+- Adult personalized ads remain available with opt-out on Profile.
 - The website still does not load an ad SDK.
 
 ## Environment isolation and headers
@@ -30,14 +55,14 @@ This change builds on PR #49. It does not replace the marketplace backend, does 
 - Existing CSP, frame, referrer, and permission headers remain in place.
 
 ## Design
-- Dark theme keeps near-black background and charcoal surfaces.
-- Accent restored to `#00FF88` for links, focus, and the homepage mark.
+- Dark theme keeps near-black `#0B0C0E` background and charcoal surfaces.
+- Accent remains `#00FF88` for the homepage mark, focus rings, and selected labels. Primary buttons stay high-contrast white on the dark theme.
 
 ## Legal
-- Added `LEGAL_READINESS_REGISTER.md` marked `draft_attorney_review`.
+- `LEGAL_READINESS_REGISTER.md` remains `draft_attorney_review`.
 - No legal entity, address, registration number, or counsel approval was invented.
 
 ## Intentionally unchanged
-- `/safety`, `/app/safety`, `/legal/safety`
+- Public `/safety` and `/legal/safety`
 - `legal.mortapp.org`
 - Production environment variables, domains, and deployments

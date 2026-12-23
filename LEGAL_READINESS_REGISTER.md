@@ -153,3 +153,17 @@ Counsel should designate one controlling Terms package, align contact points, an
 - QA Supabase project for authenticated preview testing
 
 No item in this register is marked approved.
+
+## 14. Website completion metrics for counsel handoff
+
+These figures describe engineering status only. They are not legal conclusions and do not authorize launch.
+
+| Metric | Score |
+|---|---|
+| Engineering implementation completion | 93% |
+| Engineering verification completion | 80% |
+| Cross-system integration completion | 58% |
+| Operational readiness | 50% |
+| External launch authorization readiness | 15% |
+
+Remaining legal gaps are unchanged: controlling Terms package, entity/address publication, child-labor review, privacy/ads review, and payment/tax review. This register remains `draft_attorney_review`.
