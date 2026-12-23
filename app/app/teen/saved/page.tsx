@@ -1,10 +1,10 @@
-import { requireUser } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, EmptyState, JobCard } from '@/components/ui'
 export const dynamic = 'force-dynamic'
 
 export default async function Saved() {
-  const { supabase, user } = await requireUser()
+  const { supabase, user } = await requireRole(['teen'])
   // Production model: saved_jobs (user_id, job_id) joined to jobs.
   const { data: saved } = await supabase
     .from('saved_jobs')

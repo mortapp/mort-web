@@ -1,12 +1,7 @@
-/* MORT 2.0 theme layer — MONOCHROME EDITION.
-   Loaded after globals.css; it only overrides design tokens, so every existing
-   component picks up the approved palette without edits.
-
-   Palette (per the MORT design system): white, black, silver, gray, charcoal.
-   No blue or purple brand accent anywhere. Light is the default presentation;
-   dark is a fully designed counterpart (near-black / charcoal / silver), not an
-   inversion. Semantic colors (success/warning/danger) stay for status, used
-   sparingly and never as the only cue. */
+/* MORT theme layer. Loaded after globals.css and overrides design tokens.
+   Near-black foundation, silver type, and a restrained blue accent.
+   Dark is the default presentation; light remains a fully designed counterpart.
+   Semantic colors (success/warning/danger) stay for status, used sparingly. */
 :root, :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0B0C0E;            /* near-black */
@@ -22,12 +17,12 @@
   --primary: #F4F5F6;        /* white on near-black */
   --primary-light: #FFFFFF;
   --primary-dark: #C6C8CC;   /* silver */
-  --primary-tint-bg: rgba(255,255,255,0.07);
+  --primary-tint-bg: rgba(123,163,208,0.12);
   --primary-gradient: linear-gradient(180deg, #FFFFFF 0%, #C9CBCF 100%);
-  --accent-blue: #C9CBCF;    /* silver — links, icons, focus */
+  --accent-blue: #7BA3D0;    /* restrained blue — links, icons, focus */
   --accent-pink: #C9CBCF;
   --accent-pink-tint: rgba(255,255,255,0.08);
-  --info-tint: rgba(255,255,255,0.07);
+  --info-tint: rgba(123,163,208,0.12);
   --success: #57C283;  --success-tint: rgba(87,194,131,0.12);
   --warning: #E8B45A;  --warning-tint: rgba(232,180,90,0.10);
   --danger: #F26D7D;   --danger-tint: rgba(242,109,125,0.12);
@@ -54,10 +49,10 @@
   --primary-dark: #000000;
   --primary-tint-bg: rgba(16,17,19,0.05);
   --primary-gradient: linear-gradient(180deg, #2A2C30 0%, #101113 100%);
-  --accent-blue: #3D4045;    /* slate ink — links, icons, focus */
+  --accent-blue: #2F5F8A;    /* restrained blue — links, icons, focus */
   --accent-pink: #3D4045;
   --accent-pink-tint: rgba(16,17,19,0.06);
-  --info-tint: rgba(16,17,19,0.05);
+  --info-tint: rgba(47,95,138,0.08);
   --success: #1B7F46;  --success-tint: rgba(27,127,70,0.10);
   --warning: #8A5A00;  --warning-tint: rgba(138,90,0,0.10);
   --danger: #C02A3B;   --danger-tint: rgba(192,42,59,0.08);
@@ -92,7 +87,10 @@
 :root[data-theme="light"] .mort-vignette { display: none; }
 
 /* Focus: strong, high-contrast, never color-only */
-:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+html, body { background: var(--bg); }
+.skip-link { position: absolute; left: 12px; top: -48px; z-index: 80; background: var(--el-1); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 12px; }
+.skip-link:focus { top: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

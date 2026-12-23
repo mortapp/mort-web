@@ -66,7 +66,7 @@ export function AuthShell({ mode = 'login', kicker, title, description, bullets,
             </section>
           )}
         </div>
-        <p className="auth-brand-note">MORT — Teen-safe local hustle marketplace</p>
+        <p className="auth-brand-note">MORT — Local work marketplace</p>
       </aside>
       <section className="auth-form-panel">
         <div className="auth-form-content">{children}</div>

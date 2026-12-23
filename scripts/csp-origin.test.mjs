@@ -30,6 +30,22 @@ test('preview CSP accepts only a valid HTTPS Supabase project origin', async () 
   )
 })
 
+test('preview and development cannot use the production Supabase project', async () => {
+  const cspOrigin = await import('../lib/supabase/csp-origin.mjs')
+  assert.throws(
+    () => cspOrigin.getSupabaseOrigin('https://jxbnrkasktbhtiujkhay.supabase.co', 'preview'),
+    /must not use the production Supabase project/i,
+  )
+  assert.throws(
+    () => cspOrigin.getSupabaseOrigin('https://jxbnrkasktbhtiujkhay.supabase.co', 'development'),
+    /must not use the production Supabase project/i,
+  )
+  assert.throws(
+    () => cspOrigin.getSupabaseOrigin('', 'preview'),
+    /HTTPS Supabase project URL/i,
+  )
+})
+
 test('camera permission is limited to MORT same-origin pages and microphone stays disabled', () => {
   assert.match(nextConfig, /camera=\(self\)/)
   assert.match(nextConfig, /microphone=\(\)/)

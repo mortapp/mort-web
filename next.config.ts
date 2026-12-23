@@ -17,6 +17,7 @@ const SUPABASE_ORIGIN = getSupabaseOrigin(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.VERCEL_ENV,
 )
+
 const GOOGLE_FONTS_STYLESHEET_ORIGIN = 'https://fonts.googleapis.com'
 const GOOGLE_FONTS_FILE_ORIGIN = 'https://fonts.gstatic.com'
 const contentSecurityPolicy = [

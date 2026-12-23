@@ -25,10 +25,12 @@ export default async function Adult() {
       <PageHeaderWithActions
         title="Adult / Business"
         eyebrow="Post local jobs"
-        description="Hire verified teens for local tasks."
+        description="Post local jobs, review applicants, and manage accepted work. MORT is a marketplace, not an employer or payroll service."
       >
         <Status value={profile?.verification_status} />
         {isApproved && <Link href="/app/adult/post-job" className="btn primary">+ Post job</Link>}
+        <Link href="/app/adult/assignments" className="btn">Assignments</Link>
+        <Link href="/app/notifications" className="btn">Notifications</Link>
       </PageHeaderWithActions>
 
       {!isApproved && (
@@ -55,13 +57,13 @@ export default async function Adult() {
         <Link className={`card ${isApproved ? 'highlight' : ''}`} href="/app/adult/post-job" style={{textDecoration:'none'}}>
           <div className="card-icon-tile">➕</div>
           <h3>Post a job</h3>
-          <p style={{fontSize:14,marginTop:6}}>Create a local teen-safe job listing in your area.</p>
+          <p style={{fontSize:14,marginTop:6}}>Create a local job listing for eligible teens in your area.</p>
           {!isApproved && <p style={{fontSize:12,color:'var(--danger)',marginTop:8}}>Requires verification</p>}
         </Link>
         <Link className="card" href="/app/adult/applications" style={{textDecoration:'none'}}>
           <div className="card-icon-tile yellow">👥</div>
           <h3>Review applicants</h3>
-          <p style={{fontSize:14,marginTop:6}}>Accept, reject, complete, or dispute applications.</p>
+          <p style={{fontSize:14,marginTop:6}}>Shortlist, accept, or reject applications for jobs you posted.</p>
           {(appsCount || 0) > 0 && <div style={{marginTop:12,fontSize:13,color:'var(--warning)',fontWeight:700}}>{appsCount} pending</div>}
         </Link>
         <Link className="card" href="/app/adult/jobs" style={{textDecoration:'none'}}>

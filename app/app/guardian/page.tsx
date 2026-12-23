@@ -46,9 +46,10 @@ export default async function Guardian({ searchParams }: { searchParams?: Promis
       <PageHeaderWithActions
         title="Guardian Mode"
         eyebrow="Optional oversight"
-        description="Monitor your teen's safety, applications, and job activity."
+        description="Review connected teens, consent status, applications, and safety pings you are authorized to see."
       >
         <Link href="/app/verify" className="btn primary">Connect a teen</Link>
+        <Link href="/app/notifications" className="btn">Notifications</Link>
       </PageHeaderWithActions>
 
       <Toast message={sp?.message} />
