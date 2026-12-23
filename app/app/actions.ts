@@ -219,6 +219,26 @@ export async function savePaymentPreference() {
   redirect('/app/payments?message=' + encodeURIComponent('Payment preference saving is disabled. MORT does not process, move, hold, or guarantee local-job payments.'))
 }
 
+export async function saveAdultAdPreference(formData: FormData) {
+  const { supabase, user, profile } = await requireUser()
+  if (profile?.role !== 'adult') {
+    redirect('/app/profile?error=' + encodeURIComponent('Only adult accounts can change personalized advertising preferences.'))
+  }
+  const personalized = val(formData, 'personalized_ads_allowed') === 'on'
+  const { error } = await supabase.from('user_ad_preferences').upsert({
+    user_id: user.id,
+    personalized_ads_allowed: personalized,
+    ads_consent_ready: true,
+    age_restricted_ads: false,
+    last_prompted_at: new Date().toISOString(),
+  })
+  if (error) {
+    redirect('/app/profile?error=' + encodeURIComponent('Advertising preference could not be saved. The preference store is unavailable.'))
+  }
+  revalidatePath('/app/profile')
+  redirect('/app/profile?message=' + encodeURIComponent(personalized ? 'Personalized ads remain enabled.' : 'Personalized ads are opted out.'))
+}
+
 export async function createReport(formData: FormData) {
   const { supabase } = await requireUser()
   const targetUserId = val(formData, 'target_user_id')

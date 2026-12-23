@@ -2,7 +2,7 @@ import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, MetricCard, AdminReviewCard } from '@/components/ui'
 import { CountUp } from '@/components/count-up'
 import { LocalTabs } from '@/components/local-tabs'
-import { reviewRoleRequest, reviewVerificationCase } from './actions'
+import { moderateMessage, replyToSupportTicket, reviewPaymentDispute, reviewRoleRequest, reviewVerificationCase, updateReportStatus, updateSupportTicketStatus } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { Toast } from '@/components/toast'
@@ -22,7 +22,10 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     { data: needsHelpPings, error: safetyPingsError },
     { data: proofUploads, error: proofError },
     { data: disputedApps, error: disputesError },
-    { data: flaggedMessages, error: flaggedError },
+    { data: paymentDisputes, error: paymentDisputesError },
+    { data: moderationQueue, error: flaggedError },
+    { data: supportQueue, error: supportQueueError },
+    { data: stripeRuntime },
   ] = await Promise.all([
     supabase.from('verification_cases').select('id,user_id,verification_type,status,evidence_path,submitted_at,reviewed_at,reviewer_note').order('created_at', { ascending: false }).limit(50),
     supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(50),
@@ -32,8 +35,14 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     supabase.from('safety_pings').select('*').eq('status', 'needs_help').order('created_at', { ascending: false }).limit(10),
     supabase.from('proof_uploads').select('*').order('created_at', { ascending: false }).limit(20),
     supabase.from('job_applications').select('id, status, updated_at, jobs(title), profiles!job_applications_applicant_id_fkey(display_name)').eq('status', 'disputed').order('updated_at', { ascending: false }).limit(50),
-    supabase.from('messages').select('id, conversation_id, body, created_at, moderation_status').eq('moderation_status', 'flagged').order('created_at', { ascending: false }).limit(30),
+    supabase.from('payment_disputes').select('id, status, created_at, obligation_id').order('created_at', { ascending: false }).limit(50),
+    supabase.rpc('list_message_moderation_queue', { p_limit: 30 }),
+    supabase.rpc('support_staff_list_queue', { p_status: null, p_unassigned_only: false, p_limit: 50 }),
+    supabase.rpc('get_stripe_runtime_status'),
   ])
+
+  const flaggedMessages = Array.isArray(moderationQueue?.items) ? moderationQueue.items : []
+  const supportTickets = Array.isArray(supportQueue) ? supportQueue : (Array.isArray(supportQueue?.items) ? supportQueue.items : [])
 
   const signedUrls: Record<string, string> = {}
   let proofStorageIssue: string | null = proofError?.message || null
@@ -90,10 +99,20 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     <div className="grid two">
       {reportsError && <div className="warning-box" role="alert">Reports could not be loaded. Refresh and try again.</div>}
       {!reportsError && !reports?.length && <p style={{ fontSize: 13 }}>No reports filed.</p>}
-      {!reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Reports are view-only: production has no staff report-review RPC.</div>}
       {(reports || []).map((r: any) => (
         <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.reason} subtitle={r.details} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
-          <p className="muted" style={{ marginTop: 10 }}>Read-only: the production backend does not currently expose a staff report-status RPC.</p>
+          {['open', 'reviewing'].includes(r.status) ? (
+            <form action={updateReportStatus} className="row-actions" style={{ marginTop: 12 }}>
+              <input type="hidden" name="report_id" value={r.id} />
+              <label className="small" htmlFor={`report-reason-${r.id}`}>Decision reason (required, 10–500 characters)</label>
+              <textarea id={`report-reason-${r.id}`} name="reason" required minLength={10} maxLength={500} rows={2} style={{ width: '100%', marginBottom: 8 }} />
+              <SubmitButton name="status" value="reviewing" size="sm" pendingLabel="Saving…">Mark reviewing</SubmitButton>
+              <SubmitButton name="status" value="resolved" variant="ghost" size="sm" pendingLabel="Saving…">Resolve</SubmitButton>
+              <SubmitButton name="status" value="dismissed" variant="danger" size="sm" pendingLabel="Saving…">Dismiss</SubmitButton>
+            </form>
+          ) : (
+            <p className="muted" style={{ marginTop: 10 }}>This report is already {r.status}.</p>
+          )}
         </AdminReviewCard>
       ))}
     </div>
@@ -131,19 +150,58 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   )
 
   const ticketsContent = (
-    <div className="warning-box" role="status">
-      <strong>Support inbox is not configured</strong>
-      <p style={{ marginTop: 6, fontSize: 13 }}>No support-table query is attempted. The production support schema is not deployed. Users can email <a href="mailto:support@mortapp.org">support@mortapp.org</a> or use Safety Center.</p>
+    <div className="grid two">
+      {supportQueueError && (
+        <div className="warning-box" role="status">
+          <strong>Support inbox is not configured</strong>
+          <p style={{ marginTop: 6, fontSize: 13 }}>No support-table query is attempted. Staff support RPCs did not return a queue. Users can email <a href="mailto:support@mortapp.org">support@mortapp.org</a> or use Safety Center.</p>
+        </div>
+      )}
+      {!supportQueueError && !supportTickets.length && <p style={{ fontSize: 13 }}>No support tickets are visible to this staff account.</p>}
+      {supportTickets.map((ticket: any) => (
+        <AdminReviewCard key={ticket.id} icon="🎧" iconColor="blue" title={ticket.subject || 'Support ticket'} subtitle={ticket.case_number || ticket.id} meta={ticket.updated_at ? new Date(ticket.updated_at).toLocaleString() : undefined} status={ticket.status}>
+          <form action={replyToSupportTicket} className="row-actions" style={{ marginTop: 12 }}>
+            <input type="hidden" name="ticket_id" value={ticket.id} />
+            <textarea name="message" required minLength={2} maxLength={4000} rows={2} placeholder="Staff reply" style={{ width: '100%', marginBottom: 8 }} />
+            <SubmitButton size="sm" pendingLabel="Sending…">Send reply</SubmitButton>
+          </form>
+          <form action={updateSupportTicketStatus} className="row-actions" style={{ marginTop: 8 }}>
+            <input type="hidden" name="ticket_id" value={ticket.id} />
+            <input name="reason" maxLength={500} placeholder="Status reason (optional)" />
+            <SubmitButton name="status" value="resolved" size="sm" pendingLabel="Saving…">Resolve</SubmitButton>
+            <SubmitButton name="status" value="closed" variant="ghost" size="sm" pendingLabel="Saving…">Close</SubmitButton>
+          </form>
+        </AdminReviewCard>
+      ))}
     </div>
   )
 
   const disputesContent = (
     <div className="grid two">
+      {paymentDisputesError && <div className="warning-box" role="alert">Payment disputes could not be loaded. Refresh and try again.</div>}
       {disputesError && <div className="warning-box" role="alert">Disputed applications could not be loaded. Refresh and try again.</div>}
-      {!disputesError && !disputedApps?.length && <p style={{ fontSize: 13 }}>No disputed applications are visible to this staff account.</p>}
+      {!paymentDisputesError && !paymentDisputes?.length && !disputedApps?.length && (
+        <p style={{ fontSize: 13 }}>No payment disputes or disputed applications are visible to this staff account.</p>
+      )}
+      {(paymentDisputes || []).map((dispute: any) => (
+        <AdminReviewCard key={dispute.id} icon="⚖️" iconColor="yellow" title="Payment dispute" subtitle={dispute.obligation_id ? `obligation ${String(dispute.obligation_id).slice(0, 8)}…` : dispute.id} meta={dispute.created_at ? new Date(dispute.created_at).toLocaleString() : undefined} status={dispute.status}>
+          <form action={reviewPaymentDispute} className="row-actions" style={{ marginTop: 12 }}>
+            <input type="hidden" name="dispute_id" value={dispute.id} />
+            <label className="small" htmlFor={`dispute-rationale-${dispute.id}`}>Rationale (required, at least 20 characters)</label>
+            <textarea id={`dispute-rationale-${dispute.id}`} name="rationale" required minLength={20} maxLength={4000} rows={3} style={{ width: '100%', marginBottom: 8 }} />
+            <label className="small" htmlFor={`dispute-amount-${dispute.id}`}>Recommended amount in cents (required for partial payment)</label>
+            <input id={`dispute-amount-${dispute.id}`} name="recommended_amount_cents" inputMode="numeric" style={{ width: '100%', marginBottom: 8 }} />
+            <SubmitButton name="decision_type" value="recommend_payment" size="sm" pendingLabel="Saving…">Recommend payment</SubmitButton>
+            <SubmitButton name="decision_type" value="recommend_partial_payment" variant="ghost" size="sm" pendingLabel="Saving…">Partial payment</SubmitButton>
+            <SubmitButton name="decision_type" value="request_more_evidence" variant="ghost" size="sm" pendingLabel="Saving…">Need evidence</SubmitButton>
+            <SubmitButton name="decision_type" value="confirm_payment_received" variant="ghost" size="sm" pendingLabel="Saving…">Confirm received</SubmitButton>
+            <SubmitButton name="decision_type" value="no_platform_determination" variant="danger" size="sm" pendingLabel="Saving…">No determination</SubmitButton>
+          </form>
+        </AdminReviewCard>
+      ))}
       {(disputedApps || []).map((application: any) => (
         <AdminReviewCard key={application.id} icon="⚖️" iconColor="yellow" title={application.jobs?.title || 'Disputed application'} subtitle={application.profiles?.display_name || 'Applicant'} meta={application.updated_at ? `updated ${new Date(application.updated_at).toLocaleString()}` : undefined} status={application.status}>
-          <p className="muted" style={{ marginTop: 10 }}>Read-only: dispute resolution stays with the backend workflow. This dashboard does not change application status.</p>
+          <p className="muted" style={{ marginTop: 10 }}>Application disputes stay on the marketplace workflow. Payment disputes use the staff review form above when a payment-dispute record exists.</p>
         </AdminReviewCard>
       ))}
     </div>
@@ -155,7 +213,15 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
       {!flaggedError && !flaggedMessages?.length && <p style={{ fontSize: 13 }}>No flagged messages are visible to this staff account.</p>}
       {(flaggedMessages || []).map((message: any) => (
         <AdminReviewCard key={message.id} icon="🛡️" iconColor="yellow" title="Flagged message" subtitle={message.body} meta={message.created_at ? new Date(message.created_at).toLocaleString() : undefined} status={message.moderation_status}>
-          <p className="muted" style={{ marginTop: 10 }}>Conversation {String(message.conversation_id || '').slice(0, 8)}… Message removal is not offered until a staff moderation RPC is confirmed.</p>
+          <p className="muted" style={{ marginTop: 10 }}>Conversation {String(message.conversation_id || '').slice(0, 8)}…</p>
+          <form action={moderateMessage} className="row-actions" style={{ marginTop: 12 }}>
+            <input type="hidden" name="message_id" value={message.id} />
+            <label className="small" htmlFor={`moderation-reason-${message.id}`}>Moderation reason (required, 10–500 characters)</label>
+            <textarea id={`moderation-reason-${message.id}`} name="reason" required minLength={10} maxLength={500} rows={2} style={{ width: '100%', marginBottom: 8 }} />
+            <SubmitButton name="status" value="approved" size="sm" pendingLabel="Saving…">Approve and deliver</SubmitButton>
+            <SubmitButton name="status" value="blocked" variant="ghost" size="sm" pendingLabel="Saving…">Keep blocked</SubmitButton>
+            <SubmitButton name="status" value="removed" variant="danger" size="sm" pendingLabel="Saving…">Remove</SubmitButton>
+          </form>
         </AdminReviewCard>
       ))}
     </div>
@@ -230,9 +296,16 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
 
   return (
     <div className={`${styles.dashboard} mort-admin-dashboard`}>
-      <PageHeaderWithActions title="Staff dashboard" eyebrow="Administration" description="Review users, verification, reports, disputes, flagged messages, and proof. Support stays closed until its database schema is deployed." />
+      <PageHeaderWithActions title="Staff dashboard" eyebrow="Administration" description="Review users, verification, reports, disputes, flagged messages, support, and proof. Actions fail closed when a backend RPC rejects the request." />
       <Toast message={sp?.error || sp?.message} variant={sp?.error ? 'error' : 'default'} />
       {safetyPingsError && <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>Safety pings could not be loaded; the dashboard may be incomplete.</div>}
+      <div className="card" style={{ marginBottom: 24 }}>
+        <h3 style={{ marginBottom: 8 }}>Payment operations visibility</h3>
+        <p style={{ fontSize: 13 }}>
+          Stripe runtime status: {stripeRuntime?.status || stripeRuntime?.runtime_status || (stripeRuntime ? 'loaded' : 'unavailable')}.
+          Live charges, transfers, and payouts stay disabled on this website. Staff payment review uses the Disputes tab when payment-dispute records are readable.
+        </p>
+      </div>
 
       {needsHelpPings && needsHelpPings.length > 0 && (
         <div className="sos-card" style={{ marginBottom: 24, textAlign: 'left' }}>
@@ -248,7 +321,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
       <div className="stats">
         <MetricCard icon="✅" label="Pending verifications" value={verificationsError ? '—' : <CountUp value={pendingVerifications} />} color={pendingVerifications ? 'var(--warning)' : undefined} />
         <MetricCard icon="⚠️" label="Open reports" value={reportsError ? '—' : <CountUp value={openReports} />} color={openReports ? 'var(--danger)' : undefined} />
-        <MetricCard icon="🎧" label="Open tickets" value="—" />
+        <MetricCard icon="🎧" label="Open tickets" value={supportQueueError ? '—' : <CountUp value={supportTickets.length} />} />
         <MetricCard icon="💼" label="Jobs" value={jobsError ? '—' : <CountUp value={jobsCount || 0} />} />
       </div>
 
@@ -256,7 +329,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
         tabs={[
           { key: 'verifications', label: 'Verifications', icon: '✅', badge: pendingVerifications, content: verificationsContent },
           { key: 'reports', label: 'Reports', icon: '⚠️', badge: openReports, content: reportsContent },
-          { key: 'disputes', label: 'Disputes', icon: '⚖️', badge: disputedApps?.length || 0, content: disputesContent },
+          { key: 'disputes', label: 'Disputes', icon: '⚖️', badge: (paymentDisputes?.length || 0) + (disputedApps?.length || 0), content: disputesContent },
           { key: 'moderation', label: 'Moderation', icon: '🛡️', badge: flaggedMessages?.length || 0, content: moderationContent },
           { key: 'proof', label: 'Proof review', icon: '📸', content: proofContent },
           { key: 'tickets', label: 'Support', icon: '🎧', content: ticketsContent },

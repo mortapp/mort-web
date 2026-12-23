@@ -30,6 +30,7 @@ export default async function Adult() {
         <Status value={profile?.verification_status} />
         {isApproved && <Link href="/app/adult/post-job" className="btn primary">+ Post job</Link>}
         <Link href="/app/adult/assignments" className="btn">Assignments</Link>
+        <Link href="/app/payments" className="btn">Payments</Link>
         <Link href="/app/notifications" className="btn">Notifications</Link>
       </PageHeaderWithActions>
 

@@ -1,5 +1,5 @@
 /* MORT theme layer. Loaded after globals.css and overrides design tokens.
-   Near-black foundation, silver type, and a restrained blue accent.
+   Near-black foundation, charcoal surfaces, silver type, and the #00FF88 accent.
    Dark is the default presentation; light remains a fully designed counterpart.
    Semantic colors (success/warning/danger) stay for status, used sparingly. */
 :root, :root[data-theme="dark"] {
@@ -19,10 +19,10 @@
   --primary-dark: #C6C8CC;   /* silver */
   --primary-tint-bg: rgba(123,163,208,0.12);
   --primary-gradient: linear-gradient(180deg, #FFFFFF 0%, #C9CBCF 100%);
-  --accent-blue: #7BA3D0;    /* restrained blue — links, icons, focus */
+  --accent-blue: #00FF88;    /* founder accent — links, icons, focus */
   --accent-pink: #C9CBCF;
   --accent-pink-tint: rgba(255,255,255,0.08);
-  --info-tint: rgba(123,163,208,0.12);
+  --info-tint: rgba(0,255,136,0.12);
   --success: #57C283;  --success-tint: rgba(87,194,131,0.12);
   --warning: #E8B45A;  --warning-tint: rgba(232,180,90,0.10);
   --danger: #F26D7D;   --danger-tint: rgba(242,109,125,0.12);
@@ -49,7 +49,7 @@
   --primary-dark: #000000;
   --primary-tint-bg: rgba(16,17,19,0.05);
   --primary-gradient: linear-gradient(180deg, #2A2C30 0%, #101113 100%);
-  --accent-blue: #2F5F8A;    /* restrained blue — links, icons, focus */
+  --accent-blue: #007A42;    /* accessible green accent on light surfaces */
   --accent-pink: #3D4045;
   --accent-pink-tint: rgba(16,17,19,0.06);
   --info-tint: rgba(47,95,138,0.08);

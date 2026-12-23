@@ -1,8 +1,8 @@
 /* Faithful route-scoped adaptation of the supplied index.html home-view stylesheet. */
 
-.page{--bg:#0B0C0E;--fg:#F4F5F6;--muted:#A9AEB4;--line:#2a2d33;--surface:#15171A;--btn:#F4F5F6;--btn-fg:#0B0C0E;--band:#12151c;--band-fg:#F4F5F6;--band-muted:#A9AEB4;--ok:#7fd49b;--accent:#7BA3D0;
+.page{--bg:#0B0C0E;--fg:#F4F5F6;--muted:#A9AEB4;--line:#2a2d33;--surface:#15171A;--btn:#F4F5F6;--btn-fg:#0B0C0E;--band:#12151c;--band-fg:#F4F5F6;--band-muted:#A9AEB4;--ok:#7fd49b;--accent:#00FF88;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
-:global(html[data-theme="light"]) .page{--bg:#FAFAF9;--fg:#101113;--muted:#5b5e63;--line:#d9dadd;--surface:#f2f2f3;--btn:#101113;--btn-fg:#fff;--band:#151922;--band-fg:#F4F5F6;--band-muted:#c5c9d1;--ok:#1f6b3a;--accent:#2F5F8A;color-scheme:light}
+:global(html[data-theme="light"]) .page{--bg:#FAFAF9;--fg:#101113;--muted:#5b5e63;--line:#d9dadd;--surface:#f2f2f3;--btn:#101113;--btn-fg:#fff;--band:#151922;--band-fg:#F4F5F6;--band-muted:#c5c9d1;--ok:#1f6b3a;--accent:#007A42;color-scheme:light}
 .page{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px);scroll-behavior:smooth}
 .page *{box-sizing:border-box}
 .page{margin:0;width:100%;max-width:100%;min-height:100vh;overflow-x:clip;background:var(--bg);color:var(--fg);font:400 17px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;position:relative;z-index:1}

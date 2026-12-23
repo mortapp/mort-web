@@ -36,6 +36,7 @@ export default async function Dashboard() {
         description="Find nearby jobs, track applications, and review recorded earnings. MORT does not employ you or process payroll."
       >
         <Link href="/app/teen/jobs" className="btn primary">Browse jobs</Link>
+        <Link href="/app/payments" className="btn">Payments</Link>
         <Link href="/app/notifications" className="btn">Notifications</Link>
       </PageHeaderWithActions>
 

@@ -46,9 +46,10 @@ export default async function Guardian({ searchParams }: { searchParams?: Promis
       <PageHeaderWithActions
         title="Guardian Mode"
         eyebrow="Optional oversight"
-        description="Review connected teens, consent status, applications, and safety pings you are authorized to see."
+        description="Review connected teens, consent status, applications, and safety pings you are authorized to see. Payment authorization is a separate page and is not part of Guardian Mode controls."
       >
         <Link href="/app/verify" className="btn primary">Connect a teen</Link>
+        <Link href="/app/guardian/payments" className="btn">Payment authorization</Link>
         <Link href="/app/notifications" className="btn">Notifications</Link>
       </PageHeaderWithActions>
 

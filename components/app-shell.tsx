@@ -25,6 +25,7 @@ const navItems: NavItem[] = [
   { href: '/app/adult/assignments', icon: 'bolt', label: 'Assignments', roles: ['adult','admin'] },
   { href: '/app/adult/reviews', icon: 'star', label: 'Reviews', roles: ['adult','admin'] },
   { href: '/app/guardian', icon: 'shield', label: 'Guardian', roles: ['guardian','admin'] },
+  { href: '/app/guardian/payments', icon: 'card', label: 'Payment authorization', roles: ['guardian','admin'] },
   { href: '/app/notifications', icon: 'bell', label: 'Notifications' },
   { href: '/app/messages', icon: 'message', label: 'Messages' },
   { href: '/app/safety', icon: 'alert', label: 'Safety center' },
@@ -64,7 +65,7 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
   const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Main', items: visibleItems.filter(i => ['Dashboard','Browse jobs','Applications','Active jobs','Saved jobs','Earnings','Challenges','Team hustles'].includes(i.label)) },
     { label: 'Adult', items: visibleItems.filter(i => ['Adult home','Post a job','My jobs','Applicants','Assignments','Reviews'].includes(i.label)) },
-    { label: 'Guardian', items: visibleItems.filter(i => ['Guardian'].includes(i.label)) },
+    { label: 'Guardian', items: visibleItems.filter(i => ['Guardian', 'Payment authorization'].includes(i.label)) },
     { label: 'Account', items: visibleItems.filter(i => ['Notifications','Messages','Safety center','Identity verification','Payment prefs','Profile','Support','Report issue'].includes(i.label)) },
     { label: 'Admin', items: visibleItems.filter(i => ['Admin'].includes(i.label)) },
   ].filter(s => s.items.length > 0)

@@ -24,6 +24,19 @@ test('role path gates deny cross-role dashboard URLs', () => {
   assert.equal(roleMayAccessPath('admin', '/app/admin'), true)
   assert.equal(roleMayAccessPath('admin', '/app/guardian'), true)
   assert.equal(roleMayAccessPath('teen', '/app/notifications'), true)
+  assert.equal(roleMayAccessPath('teen', '/app/guardian/payments'), false)
+  assert.equal(roleMayAccessPath('guardian', '/app/guardian/payments'), true)
+  assert.equal(roleMayAccessPath('adult', '/app/admin'), false)
+})
+
+test('signed-out app proxy redirects and auth callbacks stay same-origin', () => {
+  const proxy = readFileSync(new URL('../lib/supabase/proxy.ts', import.meta.url), 'utf8')
+  const callback = readFileSync(new URL('../app/auth/callback/route.ts', import.meta.url), 'utf8')
+  const confirm = readFileSync(new URL('../app/auth/confirm/route.ts', import.meta.url), 'utf8')
+  assert.match(proxy, /loginRedirect/)
+  assert.match(proxy, /isAppPath\(pathname\) && !user/)
+  assert.match(callback, /safeNext/)
+  assert.match(confirm, /safeNext/)
 })
 
 test('teen discovery pages enforce teen role on the server', () => {
