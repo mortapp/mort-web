@@ -4,6 +4,7 @@
 **Branch:** `cursor/mort-web-dashboards-qa-bc4e`  
 **Base:** `cursor/mort-web-complete-1a88` (PR #49)  
 **Pass:** 2 — Total Project Completion  
+**Implementation commit:** `e39da67ee38f4b5db80e5313e4a0e1e2a1d895b4`  
 **Prior implementation commits preserved:** `6c15265`, `3e87f72`, `041c2f5`, `5025e46`
 
 This change builds on PR #49 and the first PR #51 dashboard pass. It does not replace the marketplace backend, does not modify `/safety` pages or `legal.mortapp.org`, and does not deploy to production.
