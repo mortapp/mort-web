@@ -5,6 +5,7 @@
 **Branch:** `cursor/mort-web-dashboards-qa-bc4e`  
 **PR:** #51  
 **Pass:** 3  
+**Pass 3 implementation commit:** `512f8a94f1e153af06b76b18c2e8270a0c43e427`  
 **Backend contract:** `mortapp/Mort` PR #155 head `59e613b061085ca2ccf275c499133e6d5c7850db`
 
 This ledger uses only the Pass 3 status enum:
