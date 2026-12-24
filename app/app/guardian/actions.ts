@@ -1,5 +1,6 @@
 'use server'
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { requireRole } from '@/lib/auth'
 
 function v(fd: FormData, k: string) {
@@ -34,4 +35,18 @@ export async function setTeenPaused(formData: FormData) {
       paused === 'true' ? 'Teen account paused. They cannot apply to jobs or message until you resume it.' : 'Teen account resumed.'
     )}`
   )
+}
+
+export async function unlinkGuardian(formData: FormData) {
+  const { supabase } = await requireRole(['guardian', 'admin'])
+  const linkId = v(formData, 'link_id')
+  if (!linkId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(linkId)) {
+    fail('Invalid guardian link.')
+  }
+
+  const { data, error } = await supabase.rpc('unlink_guardian', { p_link_id: linkId })
+  if (error) fail(`Unlink failed: ${error.message}`)
+  if (data && data.ok === false) fail(data.message || data.code || 'The backend rejected this unlink request.')
+  revalidatePath('/app/guardian')
+  redirect(`/app/guardian?message=${encodeURIComponent('Guardian link revoked.')}`)
 }

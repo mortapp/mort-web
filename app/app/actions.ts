@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { requireAuthenticatedUser, requireUser } from '@/lib/auth'
+import { isPersonalEmail, PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE } from '@/lib/school-email.mjs'
 
 function val(fd: FormData, key: string) {
   const value = fd.get(key)
@@ -50,27 +51,31 @@ function requestParams(expectedRevision: string | null) {
 }
 
 export async function saveOnboardingAccount(formData: FormData) {
-  const { supabase, profile } = await requireAuthenticatedUser()
+  const { supabase, user, profile } = await requireAuthenticatedUser()
   if (profile?.role === 'admin') redirect('/app/admin')
   if (profile?.onboarding_completed_at) redirect('/app/onboarding?message=Your setup is already complete.')
 
   const username = (val(formData, 'username') || '').toLowerCase()
   if (!/^[a-z0-9_]{3,24}$/.test(username)) fail('/app/onboarding', 'username_invalid')
 
+  const personalEmail = isPersonalEmail(user?.email)
   const dob = val(formData, 'dob') || ''
+  const submittedRole = val(formData, 'role')
+  const requestedAdultType = val(formData, 'adult_account_type') === 'business' ? 'business' : 'individual'
+  const businessName = requestedAdultType === 'business' ? (val(formData, 'business_name') || null) : null
   const payload = {
-    // The database derives teen vs. adult from DOB and validates eligibility.
-    // The selected role is used only to distinguish adult from Guardian.
-    role: val(formData, 'role') === 'guardian' ? 'guardian' : 'adult',
+    // Teen accounts require a school email. Personal emails are always coerced
+    // to adult (or guardian if selected), never teen.
+    role: submittedRole === 'guardian' ? 'guardian' : 'adult',
     display_name: val(formData, 'display_name') || '',
     username,
     dob,
     city: val(formData, 'city') || '',
     state: (val(formData, 'state') || '').toUpperCase(),
     location_setup_mode: 'city_state',
-    approximate_area: val(formData, 'approximate_area') || '',
-    adult_account_type: 'individual',
-    business_name: null,
+    approximate_area: personalEmail ? '' : (val(formData, 'approximate_area') || ''),
+    adult_account_type: requestedAdultType,
+    business_name: businessName,
   }
 
   await callProgressRpc(supabase, 'save_my_onboarding_account_v2', {
@@ -82,10 +87,10 @@ export async function saveOnboardingAccount(formData: FormData) {
 }
 
 export async function saveOnboardingWork(formData: FormData) {
-  const { supabase, profile } = await requireAuthenticatedUser()
+  const { supabase, user, profile } = await requireAuthenticatedUser()
   if (profile?.onboarding_completed_at) redirect('/app/onboarding?message=Your setup is already complete.')
 
-  const role = profile?.role
+  const role = isPersonalEmail(user?.email) ? (profile?.role === 'guardian' ? 'guardian' : 'adult') : profile?.role
   const categories = formData.getAll('preferred_job_categories').map(String).filter(Boolean)
   const transportation = formData.getAll('transportation_methods').map(String).filter(Boolean)
   const payload = role === 'teen'
@@ -108,15 +113,16 @@ export async function saveOnboardingWork(formData: FormData) {
 }
 
 export async function saveOnboardingSafety(formData: FormData) {
-  const { supabase, profile } = await requireAuthenticatedUser()
+  const { supabase, user, profile } = await requireAuthenticatedUser()
   if (profile?.onboarding_completed_at) redirect('/app/onboarding?message=Your setup is already complete.')
 
+  const isTeen = profile?.role === 'teen' && !isPersonalEmail(user?.email)
   const notification = val(formData, 'notification_intent') || 'ask_later'
   const payload = {
     notification_intent: ['ask_later', 'preferred', 'not_preferred'].includes(notification) ? notification : 'ask_later',
     // Guardian Mode is optional. This choice records an explicit skip; it
     // never creates a guardian link or grants another person account access.
-    guardian_choice: profile?.role === 'teen' ? 'skip' : 'not_applicable',
+    guardian_choice: isTeen ? 'skip' : 'not_applicable',
   }
 
   await callProgressRpc(supabase, 'save_my_onboarding_safety_v2', {
@@ -127,7 +133,7 @@ export async function saveOnboardingSafety(formData: FormData) {
 }
 
 export async function completeOnboarding(formData: FormData) {
-  const { supabase, profile } = await requireAuthenticatedUser()
+  const { supabase, user, profile } = await requireAuthenticatedUser()
   if (profile?.role === 'admin') redirect('/app/admin')
   if (profile?.onboarding_completed_at) redirect('/app/onboarding?message=Your setup is already complete.')
 
@@ -217,6 +223,26 @@ export async function saveOnboarding(_formData: FormData): Promise<never> {
 export async function savePaymentPreference() {
   await requireUser()
   redirect('/app/payments?message=' + encodeURIComponent('Payment preference saving is disabled. MORT does not process, move, hold, or guarantee local-job payments.'))
+}
+
+export async function saveAdultAdPreference(formData: FormData) {
+  const { supabase, user, profile } = await requireUser()
+  if (profile?.role !== 'adult') {
+    redirect('/app/profile?error=' + encodeURIComponent('Only adult accounts can change personalized advertising preferences.'))
+  }
+  const personalized = val(formData, 'personalized_ads_allowed') === 'on'
+  const { error } = await supabase.from('user_ad_preferences').upsert({
+    user_id: user.id,
+    personalized_ads_allowed: personalized,
+    ads_consent_ready: true,
+    age_restricted_ads: false,
+    last_prompted_at: new Date().toISOString(),
+  })
+  if (error) {
+    redirect('/app/profile?error=' + encodeURIComponent('Advertising preference could not be saved. The preference store is unavailable.'))
+  }
+  revalidatePath('/app/profile')
+  redirect('/app/profile?message=' + encodeURIComponent(personalized ? 'Personalized ads remain enabled.' : 'Personalized ads are opted out.'))
 }
 
 export async function createReport(formData: FormData) {

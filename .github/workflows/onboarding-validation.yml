@@ -28,6 +28,15 @@ on:
       - "scripts/onboarding-v2-contract.test.mjs"
       - "scripts/route-access.test.mjs"
       - "scripts/public-copy-contract.test.mjs"
+      - "scripts/staff-moderation.test.mjs"
+      - "scripts/ad-policy.test.mjs"
+      - "scripts/payment-visibility.test.mjs"
+      - "app/app/support/**"
+      - "app/app/payments/**"
+      - "app/app/profile/**"
+      - "lib/staff-moderation.mjs"
+      - "lib/ad-policy.mjs"
+      - "lib/payment-visibility.mjs"
       - "lib/route-access.mjs"
       - "lib/supabase/**"
       - "app/page.tsx"
@@ -58,6 +67,7 @@ jobs:
       - run: npm ci
       - run: npm run test:production-config
       - run: npm run typecheck
+      - run: npm run lint
       - run: npx eslint app/app/actions.ts app/app/onboarding/page.tsx app/app/page.tsx app/app/teen/actions.ts app/app/teen/layout.tsx app/app/adult/layout.tsx app/app/guardian/layout.tsx app/app/admin/layout.tsx app/auth/callback/route.ts components/onboarding-form.tsx lib/auth.ts app/app/messages/actions.ts app/app/messages/page.tsx 'app/app/messages/[id]/page.tsx' app/app/actions.ts app/app/reports/new/page.tsx
       - name: Build Next.js production bundle
         run: npm run build

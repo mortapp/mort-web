@@ -1,3 +1,4 @@
+import { isPersonalEmail, PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE } from '@/lib/school-email.mjs'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
@@ -10,6 +11,9 @@ export default async function Dashboard() {
   const { supabase, user, profile } = await requireUser()
   if (profile?.role === 'admin') redirect('/app/admin')
   if (profile?.role === 'adult') redirect('/app/adult')
+  if (profile?.role === 'teen' && isPersonalEmail(user?.email)) {
+    redirect('/app/adult?transferred=personal_email&message=' + encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE))
+  }
   if (profile?.role === 'guardian') redirect('/app/guardian')
   if (profile?.role !== 'teen') redirect(dashboardHomeForRole(profile?.role))
   if (!profile?.onboarding_completed_at || profile?.account_status !== 'active') {
@@ -36,6 +40,7 @@ export default async function Dashboard() {
         description="Find nearby jobs, track applications, and review recorded earnings. MORT does not employ you or process payroll."
       >
         <Link href="/app/teen/jobs" className="btn primary">Browse jobs</Link>
+        <Link href="/app/payments" className="btn">Payments</Link>
         <Link href="/app/notifications" className="btn">Notifications</Link>
       </PageHeaderWithActions>
 

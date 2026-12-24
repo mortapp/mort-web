@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status } from '@/components/ui'
-import { setTeenPaused } from './actions'
+import { setTeenPaused, unlinkGuardian } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { Toast } from '@/components/toast'
 export const dynamic = 'force-dynamic'
@@ -16,7 +16,7 @@ export default async function Guardian({ searchParams }: { searchParams?: Promis
   const sp = await searchParams
   const { supabase, user } = await requireRole(['guardian','admin'])
 
-  const { data: connections } = await supabase
+  const { data: connections, error: connectionsError } = await supabase
     .from('guardian_links')
     .select('*, profiles!guardian_links_teen_user_id_fkey(display_name, username, city, region, verification_status, account_status, guardian_paused)')
     .eq('guardian_user_id', user.id)
@@ -46,13 +46,15 @@ export default async function Guardian({ searchParams }: { searchParams?: Promis
       <PageHeaderWithActions
         title="Guardian Mode"
         eyebrow="Optional oversight"
-        description="Review connected teens, consent status, applications, and safety pings you are authorized to see."
+        description="Review connected teens, consent status, applications, and safety pings you are authorized to see. Payment authorization is a separate page and is not part of Guardian Mode controls."
       >
         <Link href="/app/verify" className="btn primary">Connect a teen</Link>
+        <Link href="/app/guardian/payments" className="btn">Payment authorization</Link>
         <Link href="/app/notifications" className="btn">Notifications</Link>
       </PageHeaderWithActions>
 
       <Toast message={sp?.message} />
+      {connectionsError && <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>Connected teens could not be loaded. Refresh and try again.</div>}
 
       {needsHelp.length > 0 && (
         <div className="sos-card" style={{ marginBottom: 24, textAlign: 'left' }}>
@@ -94,16 +96,16 @@ export default async function Guardian({ searchParams }: { searchParams?: Promis
       {/* Connected teens */}
       <div style={{marginBottom:24}}>
         <h3 style={{marginBottom:16}}>Connected teens ({connections?.length || 0})</h3>
-        {!connections?.length ? (
+        {!connectionsError && !connections?.length ? (
           <div className="empty-state">
             <div className="empty-icon">🛡️</div>
             <h3>No teens connected</h3>
             <p>Ask your teen to generate an invite code from their Verification page, then enter it here.</p>
             <Link href="/app/verify" className="btn primary" style={{marginTop:16,display:'inline-flex'}}>Connect a teen</Link>
           </div>
-        ) : (
+        ) : connectionsError ? null : (
           <div className="grid three">
-            {connections.map((c: any) => {
+            {(connections || []).map((c: any) => {
               const teenProfile = c.profiles || {}
               const paused = !!teenProfile.guardian_paused
               return (
@@ -135,6 +137,19 @@ export default async function Guardian({ searchParams }: { searchParams?: Promis
                       {paused ? '▶ Resume account' : '⏸ Pause account'}
                     </SubmitButton>
                   </form>
+                  {['pending', 'invited', 'awaiting_consent'].includes(c.status) && (
+                    <p className="muted" style={{ marginTop: 8, fontSize: 12 }}>
+                      Guardian consent is completed through the one-time invite flow on Verification. The legacy consent RPC is disabled on the production contract.
+                    </p>
+                  )}
+                  {c.status !== 'unlinked' && c.status !== 'revoked' && (
+                    <form style={{ marginTop: 8 }}>
+                      <input type="hidden" name="link_id" value={c.id} />
+                      <SubmitButton formAction={unlinkGuardian} variant="danger" size="sm" full pendingLabel="Revoking…">
+                        Revoke guardian link
+                      </SubmitButton>
+                    </form>
+                  )}
                 </div>
               )
             })}

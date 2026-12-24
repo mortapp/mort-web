@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: 'https://mortapp.org/legal/privacy', lastModified, changeFrequency: 'monthly', priority: 0.4 },
     { url: 'https://mortapp.org/legal/community', lastModified, changeFrequency: 'monthly', priority: 0.3 },
     { url: 'https://mortapp.org/legal/safety', lastModified, changeFrequency: 'monthly', priority: 0.3 },
+    { url: 'https://mortapp.org/safety', lastModified, changeFrequency: 'monthly', priority: 0.5 },
     { url: 'https://mortapp.org/account-deletion', lastModified, changeFrequency: 'yearly', priority: 0.3 },
   ]
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import NextImage from 'next/image'
 import { Icon } from '@/components/icons'
 import { SubmitButton } from '@/components/submit-button'
 import { PhoneVerificationQr } from '@/components/phone-verification-qr'
@@ -407,7 +408,13 @@ export function VerificationUploader({ action, verificationType, isAdult, canSub
           {cameraMessage && <p className="verification-inline-error" role="alert">{cameraMessage}</p>}
           {previewUrl && capturedPhotos.length > 0 && (
             <div className="verification-capture-preview">
-              <img src={previewUrl} alt={`Local preview of the ${isSchoolEvidence ? 'school ID' : 'ID'} photo prepared for upload`} />
+              <NextImage
+                src={previewUrl}
+                alt={`Local preview of the ${isSchoolEvidence ? 'school ID' : 'ID'} photo prepared for upload`}
+                width={640}
+                height={400}
+                unoptimized
+              />
             </div>
           )}
       </div>

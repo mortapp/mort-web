@@ -1,20 +1,37 @@
 # MORT Web Test Results
 
 **Date:** 2026-12-23  
-**Branch:** `cursor/mort-web-complete-1a88`
+**Branch:** `cursor/mort-web-dashboards-qa-bc4e`  
+**Pass:** 2 — Total Project Completion  
+**Commit tested:** `e39da67ee38f4b5db80e5313e4a0e1e2a1d895b4`
 
-Commands were run locally in this workspace. No production credentials were used. Build used a publishable placeholder key.
+Commands were run locally in this workspace. No production credentials were used. Build used a publishable placeholder key. Skipped tests were not counted as passes.
+
+## Weighted completion metrics
+
+| Metric | Score |
+|---|---|
+| Engineering implementation completion | 93% |
+| Engineering verification completion | 80% |
+| Cross-system integration completion | 58% |
+| Operational readiness | 50% |
+| External launch authorization readiness | 15% |
+
+Verification is below implementation because authenticated role sessions and live RPC/RLS checks remain blocked.
 
 ## Automated checks
 
 ### `npm run test:production-config`
 **Result:** PASS  
-70 tests, 0 failures.
+102 tests, 0 failures, 0 skipped.
 
-Includes existing contract tests plus:
-- preview/development cannot use the production Supabase project
-- role path gates and teen `requireRole` checks
-- public/auth copy contract
+Includes prior contract tests plus:
+- job-search sanitization
+- four-role journey source contracts
+- cross-role path gates, including `/app/teen/reviews` and `/app/guardian/payments`
+- sitemap/robots/metadata/security-header contracts
+- RPC inventory and fail-closed role gates
+- staff job review, account restore, and proof-review validation
 
 ### `npm run typecheck`
 **Result:** PASS  
@@ -25,20 +42,14 @@ Includes existing contract tests plus:
 - `@next/next/no-page-custom-font` in `app/layout.tsx`
 - `@next/next/no-img-element` in `components/verification-uploader.tsx`
 
-A pre-existing `react-hooks/set-state-in-effect` error in `components/date-of-birth-age-input.tsx` was fixed so full-repo lint could pass.
-
 ### `npm run verify:legal`
 **Result:** PASS  
 All four legal versions and SHA-256 hashes match the verified production snapshot.
 
 ### `npm run build`
 **Result:** PASS  
-Next.js 16.4.5 production build completed. New routes present:
-- `/app/notifications`
-- `/app/adult/assignments`
-- `/app/adult/reviews`
-- `/robots.txt`
-- `/sitemap.xml`
+Next.js 16.4.5 production build completed. New route present:
+- `/app/teen/reviews`
 
 Environment used:
 
@@ -48,67 +59,37 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_build_placeholder
 NEXT_PUBLIC_SITE_URL=https://mortapp.org
 ```
 
-`VERCEL_ENV` was unset, matching GitHub Actions. Preview isolation is enforced only when `VERCEL_ENV` is `preview` or `development`.
+`VERCEL_ENV` was unset, matching GitHub Actions. Preview isolation is enforced when `VERCEL_ENV` is `preview` or `development`.
 
-### Preview isolation probe
-**Result:** PASS
-- Runtime `getSupabaseOrigin(..., 'preview')` still rejects the production project.
-- Preview `next build` with `VERCEL_ENV=preview` and the production URL now completes, and CSP omits the production Supabase origin so the preview cannot connect to production data.
+### `npm run test:routes`
+**Result:** PASS  
+Signed-out `/app`, `/app/teen/jobs`, `/app/teen/reviews`, `/app/adult`, `/app/guardian`, `/app/guardian/payments`, `/app/admin`, `/app/payments`, `/app/support`, and `/app/safety` returned 307 to login. Security headers and production CSP origin were present. Retired project origin was absent. `/safety` returned 200. `/sitemap.xml` listed `/safety` and omitted `/app`. `/robots.txt` disallowed `/app`. Unknown paths returned 404.
 
 ### `node scripts/account-deletion-public-smoke.mjs`
 **Result:** PASS  
 Public deletion and existing navigation smoke checks passed.
 
-### `npm audit --omit=dev`
-**Result:** PASS  
-0 production vulnerabilities.
+## Counts
 
-### `npm audit`
-**Result:** development-only findings remain
-- 8 moderate findings in the lint toolchain
-- 1 critical `cross-spawn` advisory in a development dependency (`>=7.0.0 <7.1.1`)
-
-These were not force-fixed because the available forced remediation is incompatible with the current Next lint stack.
-
-## Local runtime checks
-Production server: `npm run start -- --port 3000`
-
-| Check | Result |
-|---|---|
-| `GET /` | 200, marketplace title and copy |
-| `GET /login` | 200, title `Sign in · MORT` |
-| `GET /app` signed out | 307 to `/login?next=%2Fapp...` |
-| `GET /app/teen/jobs` signed out | 307 to login with return path |
-| `GET /robots.txt` | 200 |
-| `GET /sitemap.xml` | 200 |
-| `GET /safety` | 200, page left unchanged |
+| Suite | PASS | FAIL | BLOCKED | SKIPPED |
+|---|---|---|---|---|
+| `test:production-config` | 102 | 0 | 0 | 0 |
+| typecheck | 1 | 0 | 0 | 0 |
+| lint | 1 | 0 | 0 | 0 |
+| verify:legal | 1 | 0 | 0 | 0 |
+| build | 1 | 0 | 0 | 0 |
+| route smoke | 1 | 0 | 0 | 0 |
+| account-deletion smoke | 1 | 0 | 0 | 0 |
+| Public browser checks | 8 | 0 | 0 | 0 |
+| Live role-account dashboard sessions | 0 | 0 | 1 | 0 |
+| Authenticated preview QA | 0 | 0 | 1 | 0 |
 
 ## Browser checks
-Headless browser verification covered homepage, theme toggle, anchors, teen/hiring chooser, login, signup, signed-out `/app` redirect, `/safety`, and mobile 390px/360px.
-
-Fixed during verification:
-- mobile overflow in the posting section
-- missing mobile section menu
-- clipped mobile CTA
-- unstyled signup journey rail
-- light-theme hero overlays
-
-Authenticated dashboard flows were not exercised because no authorized role test accounts were available.
-
-## Production read-only checks
-| URL | Result |
-|---|---|
-| `https://mortapp.org` | 200, Vercel, production Supabase CSP origin |
-| `https://www.mortapp.org` | 308 to `https://mortapp.org/` |
-| `https://mort-web.vercel.app` | 200, same production Supabase CSP origin |
-| `https://mortapp.org/app` | 307 to login |
-| `https://mortapp.org/auth/callback` | 307 to login when no code is present |
-| `https://mortapp.org/robots.txt` | 404 on current production; added in this branch |
-| `https://legal.mortapp.org` | 200, not modified |
+Headless browser verification covered homepage, login, signed-out `/app` redirect, `/safety`, `/legal/terms`, theme toggle, 404 recovery, and `/reset-password`. Homepage rendered the near-black `#0B0C0E` theme and `#00FF88` logo accent. Authenticated dashboard flows were not exercised because no authorized role test accounts or QA Supabase project were available.
 
 ## Not verified
 - Vercel Preview/Production environment variable scopes
 - Live role-account dashboard sessions
 - Production RLS with cross-user IDs
+- Whether production currently exposes every staff/support/payment/incident RPC and table this branch calls
 - Email/OAuth provider configuration
-- This branch’s Vercel preview URL until the pull request deployment finishes

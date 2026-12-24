@@ -1,10 +1,25 @@
 // MORT — professional marketplace site. Dark is the default presentation;
 // light remains a fully designed counterpart. Atmosphere stays restrained inside /app.
 import type { Metadata } from 'next'
+import { Plus_Jakarta_Sans, Schibsted_Grotesk } from 'next/font/google'
 import './globals.css'
 import './mort-2-theme.css'
 import { MortAtmosphere } from '@/components/mort-atmosphere'
 import { PetCompanion } from '@/components/pet-companion'
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-plus-jakarta',
+})
+
+const schibsted = Schibsted_Grotesk({
+  subsets: ['latin'],
+  weight: ['400', '500', '700', '800'],
+  display: 'swap',
+  variable: '--font-schibsted',
+})
 
 const themeScript = "try{var t=localStorage.getItem('mort-theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'dark'}catch(e){document.documentElement.dataset.theme='dark'}"
 
@@ -28,14 +43,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${plusJakarta.variable} ${schibsted.variable}`}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>
+      <body className={plusJakarta.className}>
         <a className="skip-link" href="#main">Skip to content</a>
         <MortAtmosphere />
         {children}

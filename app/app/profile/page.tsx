@@ -3,6 +3,9 @@ import { PageHeaderWithActions, Status, XPBar, BadgeRow } from '@/components/ui'
 import { Toast } from '@/components/toast'
 import { AppearanceCard } from '@/components/appearance-card'
 import { calculateAgeFromDateOfBirth } from '@/lib/age'
+import { saveAdultAdPreference } from '@/app/app/actions'
+import { SubmitButton } from '@/components/submit-button'
+import { webAdDecision } from '@/lib/ad-policy.mjs'
 export const dynamic = 'force-dynamic'
 
 function getLevelInfo(xp: number) {
@@ -14,9 +17,28 @@ function getLevelInfo(xp: number) {
 }
 
 export default async function Profile({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
-  const { profile, user } = await requireUser()
+  const { supabase, profile, user } = await requireUser()
   const sp = await searchParams
   const xp = profile?.xp_points || 0
+  const age = calculateAgeFromDateOfBirth(profile?.date_of_birth || '')
+  const { data: adPreferences } = profile?.role === 'adult'
+    ? await supabase.from('user_ad_preferences').select('personalized_ads_allowed').eq('user_id', user.id).maybeSingle()
+    : { data: null }
+  const personalizedOptOut = adPreferences ? adPreferences.personalized_ads_allowed === false : false
+  const rewardedDecision = webAdDecision({
+    role: profile?.role,
+    age,
+    format: 'rewarded',
+    placement: 'profile',
+    personalizedOptOut,
+  })
+  const homeBannerDecision = webAdDecision({
+    role: profile?.role,
+    age,
+    format: 'banner',
+    placement: profile?.role === 'teen' ? 'teen_dashboard_home' : profile?.role === 'adult' ? 'adult_dashboard_home' : 'dashboard_home',
+    personalizedOptOut,
+  })
   const lvl = getLevelInfo(xp)
   const calculatedAge = calculateAgeFromDateOfBirth(profile?.date_of_birth || '')
 
@@ -81,6 +103,24 @@ export default async function Profile({ searchParams }: { searchParams?: Promise
         {/* Stats & badges */}
         <div style={{display:'flex',flexDirection:'column',gap:16}}>
           <AppearanceCard />
+          <div className="card">
+            <h3 style={{marginBottom:12}}>Advertising</h3>
+            <p style={{fontSize:13,marginBottom:12}}>
+              Dashboard home pages do not show banner ads. {homeBannerDecision.reason} {rewardedDecision.reason}
+            </p>
+            {profile?.role === 'adult' ? (
+              <form action={saveAdultAdPreference} className="form">
+                <label style={{display:'flex',gap:8,alignItems:'center'}}>
+                  <input type="checkbox" name="personalized_ads_allowed" defaultChecked={!personalizedOptOut} />
+                  Allow personalized ads
+                </label>
+                <p className="muted" style={{fontSize:12}}>Adult personalized ads are enabled unless you opt out. Uncheck the box to opt out.</p>
+                <SubmitButton size="sm" pendingLabel="Saving…">Save advertising preference</SubmitButton>
+              </form>
+            ) : (
+              <p style={{fontSize:13}}>This account does not receive rewarded-ad requests. Guardians cannot change teen reward-ad settings.</p>
+            )}
+          </div>
           <div className="card">
             <h3 style={{marginBottom:16}}>Hustle progress</h3>
             <XPBar current={xp} max={lvl.next} level={lvl.level} levelName={lvl.name} />

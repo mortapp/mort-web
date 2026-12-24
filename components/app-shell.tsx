@@ -16,6 +16,7 @@ const navItems: NavItem[] = [
   { href: '/app/teen/active', icon: 'bolt', label: 'Active jobs', roles: ['teen','admin'] },
   { href: '/app/teen/saved', icon: 'bookmark', label: 'Saved jobs', roles: ['teen','admin'] },
   { href: '/app/teen/earnings', icon: 'wallet', label: 'Earnings', roles: ['teen','admin'] },
+  { href: '/app/teen/reviews', icon: 'star', label: 'My reviews', roles: ['teen'] },
   { href: '/app/challenges', icon: 'trophy', label: 'Challenges', roles: ['teen','admin'] },
   { href: '/app/team-hustles', icon: 'users', label: 'Team hustles', roles: ['teen','adult','admin'] },
   { href: '/app/adult', icon: 'briefcase', label: 'Adult home', roles: ['adult','admin'] },
@@ -25,6 +26,7 @@ const navItems: NavItem[] = [
   { href: '/app/adult/assignments', icon: 'bolt', label: 'Assignments', roles: ['adult','admin'] },
   { href: '/app/adult/reviews', icon: 'star', label: 'Reviews', roles: ['adult','admin'] },
   { href: '/app/guardian', icon: 'shield', label: 'Guardian', roles: ['guardian','admin'] },
+  { href: '/app/guardian/payments', icon: 'card', label: 'Payment authorization', roles: ['guardian','admin'] },
   { href: '/app/notifications', icon: 'bell', label: 'Notifications' },
   { href: '/app/messages', icon: 'message', label: 'Messages' },
   { href: '/app/safety', icon: 'alert', label: 'Safety center' },
@@ -62,9 +64,9 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
   const visibleItems = navItems.filter(item => !item.roles || item.roles.includes(role))
 
   const sections: { label: string; items: NavItem[] }[] = [
-    { label: 'Main', items: visibleItems.filter(i => ['Dashboard','Browse jobs','Applications','Active jobs','Saved jobs','Earnings','Challenges','Team hustles'].includes(i.label)) },
+    { label: 'Main', items: visibleItems.filter(i => ['Dashboard','Browse jobs','Applications','Active jobs','Saved jobs','Earnings','My reviews','Challenges','Team hustles'].includes(i.label)) },
     { label: 'Adult', items: visibleItems.filter(i => ['Adult home','Post a job','My jobs','Applicants','Assignments','Reviews'].includes(i.label)) },
-    { label: 'Guardian', items: visibleItems.filter(i => ['Guardian'].includes(i.label)) },
+    { label: 'Guardian', items: visibleItems.filter(i => ['Guardian', 'Payment authorization'].includes(i.label)) },
     { label: 'Account', items: visibleItems.filter(i => ['Notifications','Messages','Safety center','Identity verification','Payment prefs','Profile','Support','Report issue'].includes(i.label)) },
     { label: 'Admin', items: visibleItems.filter(i => ['Admin'].includes(i.label)) },
   ].filter(s => s.items.length > 0)
@@ -72,7 +74,7 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
   return (
     <div className={`app-shell ${pathname === '/app/admin' ? 'admin-shell' : ''}`}>
       {/* Sidebar */}
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+      <aside id="app-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
           <Link href="/" className="logo" onClick={() => setSidebarOpen(false)}>
             <Logomark size={28} />
@@ -136,6 +138,8 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
             className="btn ghost sm sidebar-toggle tooltip"
             onClick={() => setSidebarOpen(!sidebarOpen)}
             aria-label="Toggle navigation"
+            aria-expanded={sidebarOpen}
+            aria-controls="app-sidebar"
             data-tooltip="Menu"
           >
             <Icon name="menu" />

@@ -31,6 +31,8 @@ interface Props {
   requirements: Requirement[]
   legalDocuments: Record<string, string>
   legalAvailable: boolean
+  userEmail?: string
+  isPersonalEmail?: boolean
 }
 
 const categories = ['Yard work', 'Pet care', 'Tutoring', 'Cleaning', 'Tech help', 'Errands']
@@ -72,17 +74,20 @@ export function OnboardingForm({
   requirements,
   legalDocuments,
   legalAvailable,
+  userEmail = '',
+  isPersonalEmail = false,
 }: Props) {
   const [dateOfBirth, setDateOfBirth] = useState(profile?.date_of_birth || '')
+  const [adultAccountType, setAdultAccountType] = useState(profile?.adult_account_type === 'business' ? 'business' : 'individual')
   const calculatedAge = calculateAgeFromDateOfBirth(dateOfBirth)
-  const adultByDob = calculatedAge !== null && calculatedAge >= 18
+  const adultByDob = isPersonalEmail || (calculatedAge !== null && calculatedAge >= 18)
   const currentStep = stepOrder.includes(step) ? step : 'account'
   const currentStepIndex = stepOrder.indexOf(currentStep)
   const currentStepNumber = currentStepIndex + 1
   const progressPercentage = (currentStepNumber / stepOrder.length) * 100
   const outstanding = requirements.filter((item) => item.required && !item.acceptance_id)
   const needsSignature = outstanding.some((item) => item.requires_electronic_signature)
-  const role = profile?.role
+  const role = isPersonalEmail && profile?.role === 'teen' ? 'adult' : profile?.role
 
   return (
     <div className="onboarding-layout">
@@ -156,10 +161,25 @@ export function OnboardingForm({
                 <>
                   <label>Adult account type
                     <select name="role" defaultValue={role === 'guardian' ? 'guardian' : 'adult'} required>
-                      <option value="adult">Post or hire as an adult</option>
+                      <option value="adult">Post or hire as an adult or business</option>
                       <option value="guardian">Supervise as a guardian</option>
                     </select>
                   </label>
+                  <label>Account profile
+                    <select
+                      name="adult_account_type"
+                      value={adultAccountType}
+                      onChange={(event) => setAdultAccountType(event.target.value)}
+                    >
+                      <option value="individual">Individual adult</option>
+                      <option value="business">Local business</option>
+                    </select>
+                  </label>
+                  {adultAccountType === 'business' && (
+                    <label>Business name
+                      <input name="business_name" defaultValue={profile?.business_name || ''} maxLength={100} placeholder="Your local business name" />
+                    </label>
+                  )}
                   <label>City
                     <input name="city" defaultValue={profile?.city || ''} autoComplete="address-level2" required />
                   </label>
@@ -174,7 +194,10 @@ export function OnboardingForm({
                 </label>
               )}
             </div>
-            <p className="muted">Teen accounts use a general area only. Do not enter a street address or exact location. Guardian Mode is optional and does not automatically share teen account data.</p>
+            {isPersonalEmail && userEmail && (
+              <p className="field-hint">Signed in with personal email ({userEmail}). Teen accounts require a school email, so this account is configured as an Adult / Business account.</p>
+            )}
+            <p className="muted">Teen accounts use a general area only and require a school email. Do not enter a street address or exact location. Guardian Mode is optional and does not automatically share teen account data.</p>
           </div>
           <SubmitButton size="lg" pendingLabel="Saving account…">Save account and continue</SubmitButton>
         </form>
