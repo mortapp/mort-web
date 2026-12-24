@@ -108,6 +108,9 @@ export default async function Signup({ searchParams }: { searchParams?: Promise<
         </label>
         <SubmitButton full size="lg" pendingLabel="Creating account…">Create free account</SubmitButton>
       </form>
+      <div className="auth-policy-note" role="note">
+        <strong>School email required for teens:</strong> Teens must sign up with a school email. Personal emails (such as Gmail, iCloud, or Outlook) are automatically switched to an Adult / Business account.
+      </div>
       <div className="auth-form-footer">
         <p>Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`}>Sign in</Link></p>
         <p className="auth-legal">By creating an account you agree to our <Link href="/legal/terms">Terms of Service</Link> and <Link href="/legal/privacy">Privacy Policy</Link>.</p>

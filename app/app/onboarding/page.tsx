@@ -1,19 +1,36 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { requireAuthenticatedUser } from '@/lib/auth'
 import { PageHeaderWithActions } from '@/components/ui'
 import { OnboardingForm } from '@/components/onboarding-form'
 import { MortSocialLinks } from '@/components/mort-social-links'
 import { Toast } from '@/components/toast'
+import {
+  isPersonalEmail,
+  isTeenPath,
+  PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE,
+} from '@/lib/school-email.mjs'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Onboarding({ searchParams }: { searchParams?: Promise<Record<string, string>> }) {
-  const { supabase, profile } = await requireAuthenticatedUser()
+  const { supabase, user, profile } = await requireAuthenticatedUser()
   const sp = await searchParams
 
   if (profile?.role === 'admin') {
     return <div className="notice">Admin accounts are managed separately and do not use member onboarding.</div>
   }
+
+  const personalEmail = isPersonalEmail(user?.email)
+  if (personalEmail && sp?.next && isTeenPath(sp.next)) {
+    redirect('/app/onboarding?next=%2Fapp%2Fadult&transferred=personal_email')
+  }
+
+  const transferredToAdult = personalEmail && (
+    sp?.transferred === 'personal_email' ||
+    profile?.role === 'teen' ||
+    Boolean(sp?.next && isTeenPath(sp.next))
+  )
 
   const [{ data: progress }, { data: legal }, { data: verification }] = await Promise.all([
     supabase.rpc('get_my_onboarding_progress_v2'),
@@ -49,19 +66,33 @@ export default async function Onboarding({ searchParams }: { searchParams?: Prom
   const resumeStep = resumeStepByKey[String(progress?.active_step || 'account')] || resumeStepByKey.account
   const isResumeNudge = !completed && progress?.ok === true && sp?.message === 'Finish setting up your MORT account to continue.'
   const roleHome: Record<string, string> = {
-    teen: '/app/teen/jobs',
+    teen: personalEmail ? '/app/adult' : '/app/teen/jobs',
     adult: '/app/adult',
     guardian: '/app/guardian',
   }
+  const showMinorVerification = verification?.age_band === 'minor' && !personalEmail
 
   return (
     <>
       <PageHeaderWithActions
         title="Set up your MORT account"
         eyebrow="Onboarding"
-        description="Four steps. Your account role is determined by your date of birth, and safety controls stay separate from marketplace access."
+        description="Four steps. Teen accounts require a school email; personal emails are automatically switched to an Adult / Business account."
       />
       <Toast message={isResumeNudge ? undefined : sp?.message} />
+      {transferredToAdult && (
+        <section className="adult-transfer-banner" role="alert" aria-labelledby="adult-transfer-title">
+          <div className="adult-transfer-copy">
+            <p className="eyebrow">AUTOMATIC ACCOUNT SWITCH · ADULT</p>
+            <h2 id="adult-transfer-title">Switched to an Adult account</h2>
+            <p>{PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE}</p>
+            {user?.email && <p className="muted">Signed in as <strong>{user.email}</strong> (personal email)</p>}
+          </div>
+          <form action="/auth/signout" method="POST" className="adult-transfer-actions">
+            <button type="submit" className="btn ghost">Sign out &amp; use school email</button>
+          </form>
+        </section>
+      )}
       {isResumeNudge && (
         <section className="onboarding-resume" aria-labelledby="onboarding-resume-title">
           <span className="onboarding-resume-index" aria-hidden="true">0{resumeStep.number}<small>/04</small></span>
@@ -80,7 +111,7 @@ export default async function Onboarding({ searchParams }: { searchParams?: Prom
             <div className="notice" role="alert">
               MORT is strictly for people age 13 and older. You must provide a valid date of birth showing you are at least 13 before continuing.
             </div>
-          ) : verification.age_band === 'minor' ? (
+          ) : showMinorVerification ? (
             <>
               <p><strong>Teen accounts (ages 13–17)</strong> require a verified school email address on an approved school domain.</p>
               <p>For identity review, provide a current school-issued photo ID when your school issues one. If your school does not issue a photo ID, MORT can accept official enrollment confirmation or direct verification from a school administrator.</p>
@@ -94,7 +125,7 @@ export default async function Onboarding({ searchParams }: { searchParams?: Prom
             </>
           ) : (
             <>
-              <p><strong>Adult accounts (18+)</strong> require a valid, unexpired government-issued photo ID, such as a driver&apos;s license, state ID card, or passport.</p>
+              <p><strong>Adult &amp; Business accounts (18+)</strong> require a valid, unexpired government-issued photo ID, such as a driver&apos;s license, state ID card, or passport.</p>
               <p className="muted">Submit a valid government-issued photo ID through account verification on the Verify page. MORT staff review each submission and update your status. Do not email identity documents to MORT support.</p>
               <div className="verification-requirements-cta">
                 <Link href="/app/verify" className="btn primary">
@@ -135,6 +166,8 @@ export default async function Onboarding({ searchParams }: { searchParams?: Prom
             requirements={requirements}
             legalDocuments={legalDocuments}
             legalAvailable={legal?.ok === true}
+            userEmail={user?.email || ''}
+            isPersonalEmail={personalEmail}
           />
         </>
       )}

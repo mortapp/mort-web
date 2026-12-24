@@ -17,7 +17,7 @@
   --primary: #F4F5F6;        /* white on near-black */
   --primary-light: #FFFFFF;
   --primary-dark: #C6C8CC;   /* silver */
-  --primary-tint-bg: rgba(123,163,208,0.12);
+  --primary-tint-bg: rgba(0,255,136,0.12);
   --primary-gradient: linear-gradient(180deg, #FFFFFF 0%, #C9CBCF 100%);
   --accent-blue: #00FF88;    /* founder accent — links, icons, focus */
   --accent-pink: #C9CBCF;
@@ -62,9 +62,27 @@
   --shadow-lg: 0 20px 56px rgba(16,17,19,0.14);
 }
 
-/* Buttons: solid ink / white with a sensible radius (not pills, not squares) */
-:root[data-theme="dark"] .btn.primary { color: #0B0C0E; }
-:root[data-theme="light"] .btn.primary { color: #FFFFFF; }
+/* Buttons: MORT signature #00FF88 accent in dark mode, accessible deep green in light mode */
+:root[data-theme="dark"] .btn.primary {
+  background: #00FF88;
+  color: #07080A;
+  border-color: #00FF88;
+  font-weight: 700;
+}
+:root[data-theme="dark"] .btn.primary:hover {
+  background: #2BFF9B;
+  border-color: #2BFF9B;
+  color: #07080A;
+}
+:root[data-theme="light"] .btn.primary {
+  background: #007A42;
+  border-color: #007A42;
+  color: #FFFFFF;
+}
+:root[data-theme="light"] .btn.primary:hover {
+  background: #006436;
+  border-color: #006436;
+}
 :root[data-theme="light"] .btn:hover { border-color: rgba(16,17,19,0.35); }
 .btn { border-radius: 10px; }
 .btn.info { color: var(--text); }
@@ -142,3 +160,122 @@ html, body { background: var(--bg); }
 @keyframes mp-breathe { 50% { transform: translateY(5px) scale(1.04,1.07); } }
 @keyframes mp-squash { 0% { transform: scale(1.25,.7); } 60% { transform: scale(.95,1.08); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { #mort-pet *, #mort-pet svg { animation: none !important; } }
+
+
+/* =====================================================================
+   UNIFIED MORT DARK PREMIUM POLISH — Admin, Onboarding, Teen, Adult/Business, Auth
+   ===================================================================== */
+:root[data-theme="dark"] .sidebar-link.active {
+  background: rgba(0, 255, 136, 0.12);
+  color: #00FF88;
+}
+:root[data-theme="dark"] .sidebar-link.active::before {
+  background: #00FF88;
+}
+:root[data-theme="dark"] .sidebar-xp-fill,
+:root[data-theme="dark"] .progress-fill {
+  background: linear-gradient(90deg, #00FF88 0%, #38FFB0 100%);
+}
+:root[data-theme="dark"] .onboarding-step.current {
+  background: rgba(0, 255, 136, 0.10);
+  border-color: rgba(0, 255, 136, 0.36);
+}
+:root[data-theme="dark"] .onboarding-step.current .onboarding-step-marker {
+  border-color: #00FF88;
+  background: #00FF88;
+  color: #07080A;
+}
+:root[data-theme="dark"] .onboarding-step.complete .onboarding-step-marker {
+  border-color: rgba(0, 255, 136, 0.45);
+  background: rgba(0, 255, 136, 0.14);
+  color: #00FF88;
+}
+:root[data-theme="dark"] .page-header-eyebrow,
+:root[data-theme="dark"] .eyebrow {
+  color: #00FF88;
+}
+:root[data-theme="dark"] .role-badge.teen {
+  background: rgba(0, 255, 136, 0.12);
+  color: #00FF88;
+  border-color: rgba(0, 255, 136, 0.30);
+}
+:root[data-theme="dark"] .role-badge.adult {
+  background: rgba(244, 245, 246, 0.10);
+  color: #F4F5F6;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+:root[data-theme="dark"] .role-badge.guardian {
+  background: rgba(232, 180, 90, 0.12);
+  color: #E8B45A;
+  border-color: rgba(232, 180, 90, 0.30);
+}
+:root[data-theme="dark"] .role-badge.admin {
+  background: rgba(0, 255, 136, 0.10);
+  color: #A7FFD6;
+  border-color: rgba(0, 255, 136, 0.28);
+}
+:root[data-theme="dark"] .auth-journey-path li.current .auth-journey-marker,
+:root[data-theme="dark"] .auth-journey-path li.complete .auth-journey-marker {
+  border-color: #00FF88;
+  background: #00FF88;
+  color: #07080A;
+}
+:root[data-theme="dark"] .auth-journey-kicker {
+  color: #00FF88;
+}
+:root[data-theme="dark"] .segmented-tab.active {
+  background: rgba(0, 255, 136, 0.12);
+  color: #00FF88;
+  border-color: rgba(0, 255, 136, 0.35);
+}
+
+/* Personal-email -> Adult automatic transfer banner */
+.adult-transfer-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 20px 22px;
+  border: 1px solid rgba(0, 255, 136, 0.35);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(0, 255, 136, 0.08) 0%, var(--el-1) 60%);
+  box-shadow: var(--shadow-sm);
+}
+.adult-transfer-copy {
+  display: grid;
+  gap: 6px;
+  max-width: 68ch;
+  min-width: 0;
+}
+.adult-transfer-copy h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text);
+}
+.adult-transfer-copy p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted2);
+  line-height: 1.55;
+}
+.adult-transfer-actions {
+  flex: 0 0 auto;
+}
+
+/* Auth school-email policy note */
+.auth-policy-note {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-blue);
+  border-radius: 10px;
+  background: var(--el-1);
+  color: var(--muted2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.auth-policy-note strong {
+  color: var(--text);
+}

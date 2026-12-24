@@ -3,6 +3,12 @@ import { createClient } from '@/lib/supabase/server'
 import { safeNext } from '@/lib/site-url.mjs'
 import { ensureProfile } from '@/lib/auth'
 import {
+  isPersonalEmail,
+  isTeenPath,
+  PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE,
+  rewriteNextForEmail,
+} from '@/lib/school-email.mjs'
+import {
   getGoogleSignupDateOfBirth,
   GOOGLE_SIGNUP_COOKIE,
   GOOGLE_SIGNUP_COOKIE_PATH,
@@ -89,21 +95,36 @@ export async function GET(request: NextRequest) {
         if (profile?.role === 'admin') {
           return NextResponse.redirect(new URL(next.startsWith('/app/admin') ? next : '/app/admin', requestUrl.origin))
         }
+        const personalEmail = isPersonalEmail(user.email)
+        const effectiveNext = rewriteNextForEmail(next, user.email)
+        const transferredToAdult = personalEmail && (isTeenPath(next) || profile?.role === 'teen')
+
         if (!profile?.date_of_birth) {
           if (isSignup) {
             await supabase.auth.signOut()
-            return signupErrorRedirect(request, next, 'Date of birth is required to join MORT.')
+            return signupErrorRedirect(request, effectiveNext, 'Date of birth is required to join MORT.')
           }
           const onboardingUrl = new URL('/app/onboarding', requestUrl.origin)
-          onboardingUrl.searchParams.set('next', next)
-          onboardingUrl.searchParams.set('message', 'Enter your date of birth to confirm you meet MORT\'s minimum age of 13.')
+          onboardingUrl.searchParams.set('next', effectiveNext)
+          if (transferredToAdult) onboardingUrl.searchParams.set('transferred', 'personal_email')
+          onboardingUrl.searchParams.set('message', transferredToAdult
+            ? PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE
+            : 'Enter your date of birth to confirm you meet MORT\'s minimum age of 13.')
           return callbackRedirect(request, `${onboardingUrl.pathname}${onboardingUrl.search}`)
         }
         if (!profile?.onboarding_completed_at || profile.account_status !== 'active') {
           const onboardingUrl = new URL('/app/onboarding', requestUrl.origin)
-          onboardingUrl.searchParams.set('next', next)
+          onboardingUrl.searchParams.set('next', effectiveNext)
+          if (transferredToAdult) onboardingUrl.searchParams.set('transferred', 'personal_email')
           return callbackRedirect(request, `${onboardingUrl.pathname}${onboardingUrl.search}`)
         }
+        if (transferredToAdult) {
+          const adultUrl = new URL('/app/adult', requestUrl.origin)
+          adultUrl.searchParams.set('transferred', 'personal_email')
+          adultUrl.searchParams.set('message', PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE)
+          return callbackRedirect(request, `${adultUrl.pathname}${adultUrl.search}`)
+        }
+        return callbackRedirect(request, effectiveNext)
       }
       return callbackRedirect(request, next)
     }

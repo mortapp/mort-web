@@ -11,6 +11,13 @@ import type { User } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { createGoogleSignupState, GOOGLE_SIGNUP_COOKIE, GOOGLE_SIGNUP_COOKIE_PATH } from '@/lib/google-signup-state.mjs'
 import { getSupabaseOrigin } from '@/lib/supabase/csp-origin.mjs'
+import {
+  isPersonalEmail,
+  isTeenPath,
+  PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE,
+  resolveEmailRolePolicy,
+  rewriteNextForEmail,
+} from '@/lib/school-email.mjs'
 
 const GENERIC_SIGNIN_FAILURE = 'Sign-in could not be completed. Check your email and password. If verification is required, check your inbox for a link.'
 const GENERIC_SIGNUP_FAILURE = 'We could not create this account. Check your details or sign in if you already have an account.'
@@ -85,12 +92,22 @@ export async function signUp(formData: FormData) {
   const supabase = await createClient()
   const email = String(formData.get('email') || '').trim().toLowerCase()
   const password = String(formData.get('password') || '')
-  const role = signupRole(formData, age)
+  const requestedBaseRole = signupRole(formData, age)
   const displayName = String(formData.get('display_name') || '').trim()
-  const next = safeNext(String(formData.get('next') || ''), '/app/teen/jobs')
+  const requestedNext = safeNext(String(formData.get('next') || ''), '/app/teen/jobs')
+  const emailPolicy = resolveEmailRolePolicy({
+    email,
+    requestedRole: requestedBaseRole,
+    nextPath: requestedNext,
+  })
+  const role = emailPolicy.effectiveRole
+  const next = emailPolicy.effectiveNext
   const safeSignupPath = `/signup?next=${encodeURIComponent(next)}`
   const onboardingPath = `/app/onboarding?next=${encodeURIComponent(next)}`
-  const redirectTo = `${await getSiteUrlFromHeaders()}/auth/callback?next=${encodeURIComponent(onboardingPath)}`
+  const onboardingDestination = emailPolicy.transferredToAdult
+    ? `${onboardingPath}&transferred=personal_email`
+    : onboardingPath
+  const redirectTo = `${await getSiteUrlFromHeaders()}/auth/callback?next=${encodeURIComponent(onboardingDestination)}`
   if (!email) msg(safeSignupPath, 'Enter a valid email address.')
   const signupPolicy = evaluatePasswordPolicy(password, email)
   if (signupPolicy.ok === false) msg(safeSignupPath, passwordGuardMessage(signupPolicy.code))
@@ -117,7 +134,7 @@ export async function signUp(formData: FormData) {
       if (sessionError) msg(safeSignupPath, GENERIC_SIGNUP_FAILURE)
       if (guarded.auth?.user) await ensureProfile(supabase, guarded.auth.user as User, role)
       revalidatePath('/', 'layout')
-      redirect(onboardingPath)
+      redirect(onboardingDestination)
     }
     msg(`/login?next=${encodeURIComponent(next)}`, 'Check your email and click the verification link to activate your MORT account.')
   }
@@ -141,7 +158,7 @@ export async function signUp(formData: FormData) {
   if (data.user && data.session) {
     await ensureProfile(supabase, data.user, role)
     revalidatePath('/', 'layout')
-    redirect(onboardingPath)
+    redirect(onboardingDestination)
   }
   msg(`/login?next=${encodeURIComponent(next)}`, 'Check your email and click the verification link to activate your MORT account.')
 }
@@ -164,7 +181,11 @@ export async function login(formData: FormData) {
   }
   if (error || unconfirmed) msg(safeLoginPath, GENERIC_SIGNIN_FAILURE)
   revalidatePath('/', 'layout')
-  redirect(next)
+  const effectiveNext = rewriteNextForEmail(next, email)
+  if (isPersonalEmail(email) && isTeenPath(next)) {
+    redirect(`/app/adult?transferred=personal_email&message=${encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE)}`)
+  }
+  redirect(effectiveNext)
 }
 
 export async function signInWithGoogle(formData: FormData) {

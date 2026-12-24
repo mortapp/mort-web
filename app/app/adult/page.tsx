@@ -2,9 +2,12 @@ import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, MetricCard } from '@/components/ui'
 import { CountUp } from '@/components/count-up'
+import { Toast } from '@/components/toast'
+import { PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE } from '@/lib/school-email.mjs'
 export const dynamic = 'force-dynamic'
 
-export default async function Adult() {
+export default async function Adult({ searchParams }: { searchParams?: Promise<Record<string, string>> }) {
+  const sp = await searchParams
   const { supabase, user, profile } = await requireRole(['adult','admin'])
   const { data: myJobIds } = await supabase.from('jobs').select('id').eq('poster_id', user.id)
   const jobIdList = (myJobIds || []).map((j: any) => j.id)
@@ -22,6 +25,19 @@ export default async function Adult() {
 
   return (
     <>
+      <Toast message={sp?.transferred === 'personal_email' ? undefined : sp?.message} />
+      {sp?.transferred === 'personal_email' && (
+        <section className="adult-transfer-banner" role="alert" aria-labelledby="adult-home-transfer-title">
+          <div className="adult-transfer-copy">
+            <p className="eyebrow">AUTOMATIC ACCOUNT SWITCH · ADULT</p>
+            <h2 id="adult-home-transfer-title">Switched to an Adult account</h2>
+            <p>{PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE}</p>
+          </div>
+          <form action="/auth/signout" method="POST" className="adult-transfer-actions">
+            <button type="submit" className="btn ghost">Sign out &amp; use school email</button>
+          </form>
+        </section>
+      )}
       <PageHeaderWithActions
         title="Adult / Business"
         eyebrow="Post local jobs"

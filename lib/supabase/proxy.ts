@@ -2,6 +2,12 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getSupabaseOrigin } from '@/lib/supabase/csp-origin.mjs'
 import { dashboardHomeForRole, isAppPath, requiredRolesForPath } from '@/lib/route-access.mjs'
+import {
+  isPersonalEmail,
+  isTeenPath,
+  PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE,
+  rewriteNextForEmail,
+} from '@/lib/school-email.mjs'
 
 function loginRedirect(request: NextRequest, pathname: string, search: string) {
   const loginUrl = request.nextUrl.clone()
@@ -57,6 +63,27 @@ export async function updateSession(request: NextRequest, originalAppPath?: stri
 
   if (isAppPath(pathname) && !user) {
     return loginRedirect(request, pathname, request.nextUrl.search)
+  }
+
+  if (user && isPersonalEmail(user.email)) {
+    if (pathname === '/app/onboarding') {
+      const requestedNext = request.nextUrl.searchParams.get('next')
+      if (requestedNext && isTeenPath(requestedNext)) {
+        const redirectUrl = request.nextUrl.clone()
+        redirectUrl.searchParams.set('next', rewriteNextForEmail(requestedNext, user.email))
+        redirectUrl.searchParams.set('transferred', 'personal_email')
+        return NextResponse.redirect(redirectUrl)
+      }
+    }
+
+    if (isTeenPath(pathname)) {
+      const redirectUrl = request.nextUrl.clone()
+      redirectUrl.pathname = '/app/adult'
+      redirectUrl.search = ''
+      redirectUrl.searchParams.set('transferred', 'personal_email')
+      redirectUrl.searchParams.set('message', PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE)
+      return NextResponse.redirect(redirectUrl)
+    }
   }
 
   const requiredRoles = requiredRolesForPath(pathname)
