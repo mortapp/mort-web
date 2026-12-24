@@ -37,25 +37,6 @@ export async function setTeenPaused(formData: FormData) {
   )
 }
 
-export async function setGuardianConsent(formData: FormData) {
-  const { supabase } = await requireRole(['guardian', 'admin'])
-  const linkId = v(formData, 'link_id')
-  const accept = v(formData, 'accept')
-  if (!linkId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(linkId)) {
-    fail('Invalid guardian link.')
-  }
-  if (accept !== 'true' && accept !== 'false') fail('Choose accept or decline for this guardian link.')
-
-  const { data, error } = await supabase.rpc('mort_set_guardian_consent', {
-    p_link_id: linkId,
-    p_accept: accept === 'true',
-  })
-  if (error) fail(`Consent update failed: ${error.message}`)
-  if (data && data.ok === false) fail(data.message || data.code || 'The backend rejected this consent update.')
-  revalidatePath('/app/guardian')
-  redirect(`/app/guardian?message=${encodeURIComponent(accept === 'true' ? 'Guardian consent recorded.' : 'Guardian consent declined.')}`)
-}
-
 export async function unlinkGuardian(formData: FormData) {
   const { supabase } = await requireRole(['guardian', 'admin'])
   const linkId = v(formData, 'link_id')

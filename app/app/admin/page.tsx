@@ -2,7 +2,7 @@ import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, MetricCard, AdminReviewCard } from '@/components/ui'
 import { CountUp } from '@/components/count-up'
 import { LocalTabs } from '@/components/local-tabs'
-import { moderateMessage, replyToSupportTicket, restoreAccountStatus, reviewJob, reviewPaymentDispute, reviewRoleRequest, reviewVerificationCase, staffReviewProof, updateReportStatus, updateSupportTicketStatus } from './actions'
+import { moderateMessage, replyToSupportTicket, reviewJob, reviewPaymentDispute, reviewRoleRequest, reviewVerificationCase, updateReportStatus, updateSupportTicketStatus } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { Toast } from '@/components/toast'
@@ -27,11 +27,10 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     { data: supportQueue, error: supportQueueError },
     { data: stripeRuntime },
     { data: reviewJobs, error: reviewJobsError },
-    { data: incidents, error: incidentsError },
     { data: auditLogs, error: auditLogsError },
   ] = await Promise.all([
     supabase.from('verification_cases').select('id,user_id,verification_type,status,evidence_path,submitted_at,reviewed_at,reviewer_note').order('created_at', { ascending: false }).limit(50),
-    supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(50),
+    supabase.from('safety_reports').select('id, reporter_id, category, description, status, severity, created_at, updated_at').order('created_at', { ascending: false }).limit(50),
     supabase.rpc('mort_admin_list_users_v1'),
     supabase.from('role_requests').select('id,user_id,requested_role,status,submitted_at').eq('status', 'pending').order('submitted_at', { ascending: false }).limit(100),
     supabase.from('jobs').select('id', { count: 'exact', head: true }),
@@ -42,9 +41,8 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     supabase.rpc('list_message_moderation_queue', { p_limit: 30 }),
     supabase.rpc('support_staff_list_queue', { p_status: null, p_unassigned_only: false, p_limit: 50 }),
     supabase.rpc('get_stripe_runtime_status'),
-    supabase.from('jobs').select('id, title, status, city, region, created_at, poster_id').in('status', ['pending_review', 'pending', 'submitted']).order('created_at', { ascending: false }).limit(50),
-    supabase.from('incident_cases').select('id, status, created_at, summary').order('created_at', { ascending: false }).limit(30),
-    supabase.from('admin_action_logs').select('id, action, created_at, actor_id, target_id').order('created_at', { ascending: false }).limit(30),
+    supabase.from('jobs').select('id, title, status, city, region, created_at, poster_id, safety_review_status').eq('status', 'under_review').order('created_at', { ascending: false }).limit(50),
+    supabase.from('admin_audit_log').select('id, action, created_at, actor_id, target_id, target_type, reason').order('created_at', { ascending: false }).limit(30),
   ])
 
   const flaggedMessages = Array.isArray(moderationQueue?.items) ? moderationQueue.items : []
@@ -64,7 +62,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     }
   }
 
-  const openReports = (reports || []).filter((r: any) => r.status === 'open').length
+  const openReports = (reports || []).filter((r: any) => ['open', 'triaged', 'investigating'].includes(r.status)).length
   const pendingVerifications = (verifications || []).filter((c: any) => ['pending', 'needs_review'].includes(c.status)).length
 
   const evidenceUrls: Record<string, string> = {}
@@ -106,8 +104,8 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
       {reportsError && <div className="warning-box" role="alert">Reports could not be loaded. Refresh and try again.</div>}
       {!reportsError && !reports?.length && <p style={{ fontSize: 13 }}>No reports filed.</p>}
       {(reports || []).map((r: any) => (
-        <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.reason} subtitle={r.details} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
-          {['open', 'reviewing'].includes(r.status) ? (
+        <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.category || 'Safety report'} subtitle={r.description} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
+          {['open', 'triaged', 'investigating'].includes(r.status) ? (
             <form action={updateReportStatus} className="row-actions" style={{ marginTop: 12 }}>
               <input type="hidden" name="report_id" value={r.id} />
               <label className="small" htmlFor={`report-reason-${r.id}`}>Decision reason (required, 10–500 characters)</label>
@@ -147,12 +145,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
                   <td style={{ fontSize: 12 }}>{new Date(p.created_at).toLocaleString()}</td>
                   <td>
                     {signedUrls[p.id] ? <a href={signedUrls[p.id]} target="_blank" rel="noreferrer" className="btn sm ghost">View</a> : <span className="status muted">Unavailable</span>}
-                    <form action={staffReviewProof} className="row-actions" style={{ marginTop: 8 }}>
-                      <input type="hidden" name="proof_id" value={p.id} />
-                      <input name="note" maxLength={500} placeholder="Review note" />
-                      <SubmitButton name="action" value="approve" size="sm" pendingLabel="Saving…">Approve</SubmitButton>
-                      <SubmitButton name="action" value="reject" variant="danger" size="sm" pendingLabel="Saving…">Reject</SubmitButton>
-                    </form>
+                    <p className="muted" style={{ marginTop: 8, fontSize: 12 }}>Proof decisions stay with the job poster. The production proof-review RPC requires the adult participant.</p>
                   </td>
                 </tr>
               ))}
@@ -181,7 +174,8 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
           </form>
           <form action={updateSupportTicketStatus} className="row-actions" style={{ marginTop: 8 }}>
             <input type="hidden" name="ticket_id" value={ticket.id} />
-            <input name="reason" maxLength={500} placeholder="Status reason (optional)" />
+            <input name="reason" required minLength={8} maxLength={500} placeholder="Closure reason (8+ characters)" />
+            <SubmitButton name="status" value="under_review" variant="ghost" size="sm" pendingLabel="Saving…">Under review</SubmitButton>
             <SubmitButton name="status" value="resolved" size="sm" pendingLabel="Saving…">Resolve</SubmitButton>
             <SubmitButton name="status" value="closed" variant="ghost" size="sm" pendingLabel="Saving…">Close</SubmitButton>
           </form>
@@ -295,13 +289,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
                         <SubmitButton name="decision" value="reject" variant="danger" size="sm" pendingLabel="Rejecting…">Reject</SubmitButton>
                       </form>
                     </div>
-                  ) : user.account_status && user.account_status !== 'active' ? (
-                    <form action={restoreAccountStatus} className="row-actions">
-                      <input type="hidden" name="user_id" value={user.id} />
-                      <input name="reason" required minLength={10} maxLength={500} placeholder="Restoration reason (10+ characters)" />
-                      <SubmitButton size="sm" pendingLabel="Restoring…">Restore active</SubmitButton>
-                    </form>
-                  ) : user.account_status === 'pending' ? <span className="muted">No pending activation request</span> : <span className="muted">No action</span>}
+                  ) : user.account_status === 'pending' ? <span className="muted">No pending activation request</span> : user.account_status && user.account_status !== 'active' ? <span className="muted">Account-status restore requires a pending activation request and fails closed otherwise.</span> : <span className="muted">No action</span>}
                 </td>
               </tr>
             )
@@ -333,17 +321,15 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
 
   const incidentsContent = (
     <div className="grid two">
-      {incidentsError && <div className="warning-box" role="status">Incident records could not be loaded. Staff incident updates stay fail-closed until the backend queue is readable.</div>}
-      {!incidentsError && !incidents?.length && <p style={{ fontSize: 13 }}>No incident cases are visible to this staff account.</p>}
-      {(incidents || []).map((incident: any) => (
-        <AdminReviewCard key={incident.id} icon="🚨" iconColor="yellow" title={incident.summary || 'Incident case'} subtitle={incident.id} meta={incident.created_at ? new Date(incident.created_at).toLocaleString() : undefined} status={incident.status} />
-      ))}
+      <div className="warning-box" role="status">
+        The production catalog used by Mort PR #155 does not expose a staff incident table to this website. Incident updates stay fail-closed. Safety reports and needs-help pings remain the staff queues.
+      </div>
       <div className="card">
         <h3 style={{ marginBottom: 8 }}>Audit trail</h3>
         {auditLogsError && <p className="muted">Audit logs could not be loaded from the current backend.</p>}
         {!auditLogsError && !auditLogs?.length && <p className="muted">No staff audit records are visible.</p>}
         {(auditLogs || []).map((entry: any) => (
-          <p key={entry.id} style={{ fontSize: 12, fontFamily: 'monospace' }}>{entry.created_at ? new Date(entry.created_at).toLocaleString() : ''} · {entry.action || 'action'} · {String(entry.target_id || '').slice(0, 8)}</p>
+          <p key={entry.id} style={{ fontSize: 12, fontFamily: 'monospace' }}>{entry.created_at ? new Date(entry.created_at).toLocaleString() : ''} · {entry.action || 'action'} · {entry.target_type || 'record'} · {String(entry.target_id || '').slice(0, 8)}</p>
         ))}
       </div>
     </div>
@@ -389,7 +375,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
           { key: 'proof', label: 'Proof review', icon: '📸', content: proofContent },
           { key: 'tickets', label: 'Support', icon: '🎧', content: ticketsContent },
           { key: 'jobs', label: 'Jobs', icon: '💼', badge: reviewJobs?.length || 0, content: jobsContent },
-          { key: 'incidents', label: 'Incidents', icon: '🚨', badge: incidents?.length || 0, content: incidentsContent },
+          { key: 'incidents', label: 'Incidents', icon: '🚨', content: incidentsContent },
           { key: 'users', label: 'Users', icon: '👤', badge: pendingRoleRequests.length, content: usersContent },
         ]}
       />

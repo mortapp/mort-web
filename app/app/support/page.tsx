@@ -43,9 +43,12 @@ export default async function Support({ searchParams }: { searchParams?: Promise
             <label>
               Category
               <select name="category" defaultValue="other">
-                <option value="account">Account</option>
-                <option value="safety">Safety</option>
-                <option value="payment">Payment</option>
+                <option value="account_sign_in">Account</option>
+                <option value="verification">Verification</option>
+                <option value="job_application">Job application</option>
+                <option value="payment_compensation">Payment</option>
+                <option value="report_block">Safety / report</option>
+                <option value="privacy_deletion">Privacy / deletion</option>
                 <option value="other">Other</option>
               </select>
             </label>
@@ -55,7 +58,7 @@ export default async function Support({ searchParams }: { searchParams?: Promise
             </label>
             <label>
               Message
-              <textarea name="message" required minLength={10} maxLength={4000} rows={5} />
+              <textarea name="message" required minLength={10} maxLength={2000} rows={5} />
             </label>
             <p className="muted" style={{ fontSize: 12 }}>Do not include passwords, verification codes, full card numbers, or identity documents.</p>
             <SubmitButton pendingLabel="Submitting…">Submit ticket</SubmitButton>

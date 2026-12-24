@@ -5,7 +5,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :global(html[data-theme="light"]) .page{--bg:#FAFAF9;--fg:#101113;--muted:#5b5e63;--line:#d9dadd;--surface:#f2f2f3;--btn:#101113;--btn-fg:#fff;--band:#151922;--band-fg:#F4F5F6;--band-muted:#c5c9d1;--ok:#1f6b3a;--accent:#007A42;color-scheme:light}
 .page{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px);scroll-behavior:smooth}
 .page *{box-sizing:border-box}
-.page{margin:0;width:100%;max-width:100%;min-height:100vh;overflow-x:clip;background:var(--bg);color:var(--fg);font:400 17px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;position:relative;z-index:1}
+.page{margin:0;width:100%;max-width:100%;min-height:100vh;overflow-x:clip;background:var(--bg);color:var(--fg);font:400 17px/1.55 var(--font-schibsted),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;position:relative;z-index:1}
 .page::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
 .page a{color:inherit}
 .page :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}

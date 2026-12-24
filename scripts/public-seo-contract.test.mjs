@@ -44,4 +44,5 @@ test('security headers keep frame denial and a same-origin CSP', () => {
   assert.match(nextConfig, /X-Frame-Options/)
   assert.match(nextConfig, /frame-ancestors 'none'/)
   assert.match(nextConfig, /Content-Security-Policy/)
+  assert.doesNotMatch(layout, /fonts\.googleapis\.com/)
 })

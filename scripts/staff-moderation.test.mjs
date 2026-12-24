@@ -47,9 +47,11 @@ test('message moderation and dispute review require real identifiers and reasons
 
 test('support ticket validation rejects empty or oversized input', () => {
   assert.equal(validateSupportTicketCreate({ subject: 'Hi', message: 'Need help with my account please.', category: 'account' }).ok, false)
-  assert.equal(validateSupportTicketCreate({ subject: 'Account help', message: 'Need help with my account please.', category: 'account' }).ok, true)
+  assert.equal(validateSupportTicketCreate({ subject: 'Account help', message: 'Need help with my account please.', category: 'account_sign_in' }).ok, true)
   assert.equal(validateSupportReply({ ticketId: REPORT_ID, message: 'x' }).ok, false)
-  assert.equal(validateSupportStatusChange({ ticketId: REPORT_ID, status: 'resolved', reason: 'Done' }).ok, true)
+  assert.equal(validateSupportStatusChange({ ticketId: REPORT_ID, status: 'pending', reason: 'Waiting on staff review.' }).ok, false)
+  assert.equal(validateSupportStatusChange({ ticketId: REPORT_ID, status: 'resolved', reason: 'Done' }).ok, false)
+  assert.equal(validateSupportStatusChange({ ticketId: REPORT_ID, status: 'resolved', reason: 'Resolved after staff review.' }).ok, true)
 })
 
 test('job review, account restore, and proof review validation is fail-closed', () => {
@@ -57,8 +59,10 @@ test('job review, account restore, and proof review validation is fail-closed', 
   assert.equal(validateJobReview({ jobId: REPORT_ID, approve: true, reason: 'Looks safe for teens.' }).ok, true)
   assert.equal(validateAccountRestore({ userId: REPORT_ID, reason: 'short' }).ok, false)
   assert.equal(validateAccountRestore({ userId: REPORT_ID, reason: 'Restored after staff review of the appeal.' }).ok, true)
-  assert.equal(validateProofReview({ proofId: REPORT_ID, action: 'reject', note: 'x' }).ok, false)
-  assert.equal(validateProofReview({ proofId: REPORT_ID, action: 'approve', note: '' }).ok, true)
+  assert.equal(validateProofReview({ proofId: REPORT_ID, action: 'rejected', note: 'x' }).ok, false)
+  assert.equal(validateProofReview({ proofId: REPORT_ID, action: 'approve', note: '' }).ok, false)
+  assert.equal(validateProofReview({ proofId: REPORT_ID, action: 'approved', note: '' }).ok, true)
+  assert.equal(validateProofReview({ proofId: REPORT_ID, action: 'rejected', note: 'Photo does not show the completed work.' }).ok, true)
 })
 
 test('staff actions call the real backend RPCs and fail closed', () => {

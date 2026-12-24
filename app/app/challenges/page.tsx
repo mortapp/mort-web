@@ -124,7 +124,7 @@ export default async function Challenges() {
       <PageHeaderWithActions
         title="Challenges"
         eyebrow="Gamification"
-        description="Complete challenges to earn XP, unlock badges, and level up your hustle."
+        description="These cards track recorded job activity. They do not award XP until a guarded challenge workflow is confirmed."
       />
 
       {/* XP Progress */}

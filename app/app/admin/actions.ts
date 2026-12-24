@@ -269,5 +269,5 @@ export async function staffReviewProof(formData: FormData) {
     fail(`Proof review failed: ${rpcFailureMessage(error, data, 'The proof-review RPC rejected this action.')}`)
   }
   revalidatePath('/app/admin')
-  redirect(`/app/admin?message=${encodeURIComponent(`Proof ${parsed.action === 'approve' ? 'approved' : 'rejected'}.`)}`)
+  redirect(`/app/admin?message=${encodeURIComponent(`Proof marked ${parsed.action}.`)}`)
 }

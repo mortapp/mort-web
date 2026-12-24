@@ -109,9 +109,10 @@ export default async function AdultJobDetail({ params, searchParams }: { params:
                         <form key={`review-${p.id}`} action={reviewApplicationProof} className="row-actions" style={{ marginBottom: 8 }}>
                           <input type="hidden" name="job_id" value={job.id} />
                           <input type="hidden" name="proof_id" value={p.id} />
-                          <input name="note" maxLength={500} placeholder="Review note" />
-                          <SubmitButton name="action" value="approve" size="sm" pendingLabel="Saving…">Approve proof</SubmitButton>
-                          <SubmitButton name="action" value="reject" variant="danger" size="sm" pendingLabel="Saving…">Reject proof</SubmitButton>
+                          <input name="note" maxLength={500} placeholder="Review note (required to reject, 10+ characters)" />
+                          <SubmitButton name="action" value="approved" size="sm" pendingLabel="Saving…">Approve proof</SubmitButton>
+                          <SubmitButton name="action" value="rejected" variant="danger" size="sm" pendingLabel="Saving…">Reject proof</SubmitButton>
+                          <SubmitButton name="action" value="resubmission_requested" variant="ghost" size="sm" pendingLabel="Saving…">Request resubmission</SubmitButton>
                         </form>
                       ))}
                       {proofByApp[a.id][0] && (

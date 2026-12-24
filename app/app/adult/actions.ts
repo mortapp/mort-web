@@ -159,7 +159,7 @@ export async function reviewApplicationProof(formData: FormData) {
   if (error) redirect(`${back}?error=${encodeURIComponent(error.message)}`)
   if (data && data.ok === false) redirect(`${back}?error=${encodeURIComponent(rpcText(data, 'Proof review was rejected.'))}`)
   revalidatePath(back)
-  redirect(`${back}?message=${encodeURIComponent(`Proof ${parsed.action === 'approve' ? 'approved' : 'rejected'}.`)}`)
+  redirect(`${back}?message=${encodeURIComponent(`Proof marked ${parsed.action}.`)}`)
 }
 
 export async function completeJobAfterProof(formData: FormData) {

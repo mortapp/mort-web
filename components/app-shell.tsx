@@ -74,7 +74,7 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
   return (
     <div className={`app-shell ${pathname === '/app/admin' ? 'admin-shell' : ''}`}>
       {/* Sidebar */}
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+      <aside id="app-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
           <Link href="/" className="logo" onClick={() => setSidebarOpen(false)}>
             <Logomark size={28} />
@@ -138,6 +138,8 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
             className="btn ghost sm sidebar-toggle tooltip"
             onClick={() => setSidebarOpen(!sidebarOpen)}
             aria-label="Toggle navigation"
+            aria-expanded={sidebarOpen}
+            aria-controls="app-sidebar"
             data-tooltip="Menu"
           >
             <Icon name="menu" />

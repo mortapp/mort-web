@@ -5,8 +5,6 @@
    4. Typography  5. Color theory  6. Dark-mode depth  7. Shadows
    8. Icons/buttons  9. Feedback/states  10. Micro-interactions  11. Overlays
    ========================================================= */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap');
-
 :root {
   /* ---------------------------------------------------------
      3. SPACING — strict 4pt scale. Every margin/padding/gap in
@@ -29,7 +27,7 @@
      7 sizes total, shared by marketing + dashboard surfaces.
      Headers: tightened tracking (-2%/-3%), 110–120% line-height.
      --------------------------------------------------------- */
-  --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font: var(--font-plus-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --text-xs: 11px;   /* eyebrows, meta, table headers */
   --text-sm: 13px;   /* secondary text, small buttons */
   --text-base: 15px; /* body */

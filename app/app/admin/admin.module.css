@@ -12,7 +12,7 @@
   padding: 44px clamp(24px, 3.2vw, 56px) 72px;
   background: var(--admin-bg);
   color: var(--admin-ink);
-  font: 400 15px/1.55 "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 400 15px/1.55 var(--font-schibsted), system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 

@@ -56,7 +56,7 @@ export function validateProofReview(input: {
   proofId?: string | null
   action?: string | null
   note?: string | null
-}): { ok: true; proofId: string; action: string; note: string | null } | { ok: false; error: string }
+}): { ok: true; proofId: string; action: 'approved' | 'rejected' | 'resubmission_requested'; note: string | null } | { ok: false; error: string }
 
 export function validateSupportStatusChange(input: {
   ticketId?: string | null

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status } from '@/components/ui'
-import { setGuardianConsent, setTeenPaused, unlinkGuardian } from './actions'
+import { setTeenPaused, unlinkGuardian } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { Toast } from '@/components/toast'
 export const dynamic = 'force-dynamic'
@@ -138,11 +138,9 @@ export default async function Guardian({ searchParams }: { searchParams?: Promis
                     </SubmitButton>
                   </form>
                   {['pending', 'invited', 'awaiting_consent'].includes(c.status) && (
-                    <form className="row-actions" style={{ marginTop: 8 }}>
-                      <input type="hidden" name="link_id" value={c.id} />
-                      <SubmitButton formAction={setGuardianConsent} name="accept" value="true" size="sm" pendingLabel="Saving…">Accept consent</SubmitButton>
-                      <SubmitButton formAction={setGuardianConsent} name="accept" value="false" variant="ghost" size="sm" pendingLabel="Saving…">Decline</SubmitButton>
-                    </form>
+                    <p className="muted" style={{ marginTop: 8, fontSize: 12 }}>
+                      Guardian consent is completed through the one-time invite flow on Verification. The legacy consent RPC is disabled on the production contract.
+                    </p>
                   )}
                   {c.status !== 'unlinked' && c.status !== 'revoked' && (
                     <form style={{ marginTop: 8 }}>

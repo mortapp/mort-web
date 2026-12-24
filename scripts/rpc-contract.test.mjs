@@ -31,7 +31,6 @@ const REQUIRED_RPCS = [
   'admin_set_account_status_v2',
   'review_application_proof',
   'complete_job_after_proof',
-  'mort_set_guardian_consent',
   'unlink_guardian',
   'get_my_stripe_payout_status',
   'get_stripe_runtime_status',
