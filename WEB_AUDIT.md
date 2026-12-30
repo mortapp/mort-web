@@ -1,88 +1,44 @@
 # MORT Web Audit
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-30  
 **Repository:** `mortapp/mort-web`  
-**Branch audited:** `main` at `9ecc324`  
-**Live site:** https://mortapp.org  
-**Scope:** Public website, authentication, teen/adult/guardian/staff dashboards, environment isolation, copy, SEO, accessibility, and deployment configuration. `/safety` pages and `legal.mortapp.org` were inspected only and not modified.
+**Branch:** `cursor/mort-web-complete-1a88`  
+**Pull request:** https://github.com/mortapp/mort-web/pull/49  
+**Scope:** Public website and teen, adult, guardian, and staff dashboards. `/safety` pages and `legal.mortapp.org` were not modified.
 
-## What exists today
+## Cross-repo review
 
-The repository is a Next.js 16 App Router site already in production. It is not an empty marketing shell.
+Read only. None of these pull requests were modified.
 
-### Public website
-- Production homepage at `https://mortapp.org` renders the marketing experience: teen/adult chooser, how it works, categories, safety, privacy, posting demo, and calls to action.
-- `www.mortapp.org` returns 308 to `https://mortapp.org/`.
-- Auth pages exist: `/login`, `/signup`, `/reset-password`, `/update-password`.
-- Legal pages exist under `/legal/*`. Public `/safety` exists and was left unchanged.
-- Account deletion page exists at `/account-deletion`.
-- Security headers and CSP are present. Production CSP `connect-src` is the approved Supabase project `jxbnrkasktbhtiujkhay`.
+| Source | What it means for the website |
+| --- | --- |
+| mort-web PR #49 | Current website branch. Public site, role gates, and dashboard pages are on this branch. |
+| mort-web draft PR #48 | Adds staff authorization through `mort_current_staff_roles_v1`, fail-closed support, sandbox Stripe UI, account deletion, and safety-report review behind `MORT_ADMIN_REPORT_REVIEW_ENABLED`. That staff RPC is source-only in Mort PR #148 and is not confirmed applied to production. |
+| Mort PR #148 | Guardian Mode stays optional, teen-controlled, and unlinkable. Guardian-owned Stripe Connect is source-only. Production Stripe mode was reported disabled. Support tables are absent from the live catalog. `unlink_guardian(p_link_id)` exists in the production baseline. |
+| Mort PR #149 | Ops branch targeting the #148 head. Support schema port, signup fix, Stripe adversarial tests. Live Stripe stays off. Not merged. |
+| Mort PR #150 | Security and teen-safety audit. Open items include guardian pause schema split, missing `is_eligible_guardian_of`, staff 18+ gate, and mort-web column grants. |
+| Mort PR #151 | Flutter client. Notes missing staff RPCs/tables and payment history. Web should not invent those RPCs. |
+| Mort PR #152 | Backend stabilization. Generic migration replay, staff-role binding for `is_admin()`, pending production migration. Production catalog was not re-read in that environment. |
 
-### Authentication
-- Supabase SSR clients for browser, server, and proxy session refresh.
-- Callback routes: `/auth/callback`, `/auth/confirm`, `/auth/signout`.
-- Google signup DOB is kept out of the callback query string.
-- `safeNext` in `lib/site-url.mjs` rejects open redirects.
-- Unauthenticated `/app` already redirected to login on production.
+## Contradictions
 
-### Dashboards
-Existing authenticated surfaces:
-- Teen: jobs, job detail, saved jobs, applications, active jobs, earnings.
-- Adult: overview, post job, my jobs, applicants, job detail.
-- Guardian: connected teens, applications, safety pings, pause/resume.
-- Staff/admin: verifications, reports (read-only), proof review, users/activation requests, support unavailable notice.
-- Shared: messages, profile, verification, payments (read-only), support fallback, reports.
+- PR #48 authorizes staff from `mort_current_staff_roles_v1`. This website branch still gates staff pages with `profiles.role = admin`, because that RPC is not confirmed on production. Switching now would lock staff out if the RPC is absent.
+- PR #48 and Flutter PR #151 treat `safety_reports` as the report table. The previous website staff page queried `reports`. The 2026-11-12 production schema dump has `safety_reports` and no `reports` table.
+- Application status enum in that dump is `submitted`, `withdrawn`, `shortlisted`, `accepted`, `rejected`, `cancelled`. It has no `disputed` value. Disputes live in `public.disputes`.
+- `jobs_select_visible` lets a teen read an open approved job only when the teen can also read the poster profile. `profiles_select_self_or_staff` lets a teen read only their own profile. Local QA reproduced that teens cannot see an open job that the adult and staff accounts can see.
+- Production baseline exposes `list_my_verification_cases_v1`. The website previously called only `list_my_verification_cases_v2`, which is absent from that dump.
+- Vercel previews for this repository are attached to projects `mort-site` and `mort-legal`. `mort-site` builds `mort-website-nextjs/mort-site`, a separate smaller site, not the root Next.js app. No `mort-web` preview is published.
 
-Role layouts already call `requireRole` for teen, adult, guardian, and admin. Server actions for marketplace writes use RPCs.
+## Dashboard coverage against the current backend
 
-### Tests and CI
-- Contract tests run in `npm run test:production-config`.
-- GitHub workflow `onboarding-validation.yml` runs tests, typecheck, a subset of lint, and build.
-- Legal publication hash verification runs in prebuild.
+Teen: overview, discovery, applications, active assignments, earnings, notifications, messaging, and settings pages exist. Discovery cannot show open jobs while the production-shaped job visibility policy cannot read the poster profile.
 
-## Gaps found
+Adult: overview, job creation, job management, applications, assignments, reviews, messaging, and settings exist. Pause, resume, and cancel use `manage_job_v2`.
 
-### Authorization
-- Teen job discovery, job detail, and saved-job pages used `requireUser()` instead of `requireRole(['teen'])`. Layout protection existed, but page-level checks were weaker than the rest of the teen area.
-- Proxy refreshed the session but did not reject unauthenticated `/app` requests or cross-role dashboard URLs.
-- Guardian layout allowed only `guardian`, while the guardian page and pause action also allowed `admin`.
+Guardian: connected teens, pause/resume, and unlink through `unlink_guardian`. Notifications now ignore revoked links.
 
-### Environment isolation
-- Production correctly pins Supabase to `jxbnrkasktbhtiujkhay`.
-- Preview CSP accepted any valid Supabase URL, including the production project.
-- Missing preview URL previously fell back to the production origin.
-- `.env.local.example` pointed local setup at the production project.
-- Vercel dashboard environment scopes could not be inspected from this workspace. Production and `mort-web.vercel.app` both currently advertise the production Supabase origin in CSP.
+Staff: overview, users, verification review, safety reports, disputes, flagged messages, and a closed support notice. Report status changes, dispute resolution, message removal, and support tickets still need backend RPCs or schema.
 
-### Dashboard completeness
-- `/app` was a generic hub rather than a teen overview, and adult/guardian users were not sent to their role homes.
-- No dedicated notifications page.
-- Adult assignments and reviews were missing as first-class pages.
-- Staff dashboard lacked dispute and flagged-message views.
-- Support tickets remain unavailable because production has no support schema.
+## Not verified against production
 
-### Copy and product claims
-- Metadata and auth copy used “teen-safe” and implied guardians/moderation “keep it safe.”
-- Marketing claimed start/finish PINs and AI-style job suggestions that are not confirmed as generally available web features.
-- Adult dashboard copy said “teen-safe job listing” and “hire verified teens.”
-- Sample homepage posters were labeled “Verified.”
-
-### Design, SEO, accessibility, performance
-- Default theme was light; the requested foundation is near-black with subtle blue and silver.
-- No `robots.txt` or sitemap on production (`/robots.txt` returned 404).
-- Login/signup inherited the homepage title.
-- Signup journey styles lived in an unused root `globals.css`, so the auth rail rendered as a plain list.
-- Mobile homepage overflowed, hid section navigation, and clipped header actions.
-- Light theme leaked leftover hero overlays.
-
-### Out of scope / unchanged
-- `/safety`, `/app/safety`, `/legal/safety`, and `legal.mortapp.org` were not modified.
-- No production deploy, domain change, or environment-variable change was made.
-
-## Could not verify
-- Vercel project environment variable values and Preview vs Production scopes.
-- Live authenticated teen/adult/guardian/staff sessions.
-- Production RLS/RPC behavior with real role accounts.
-- Whether a separate QA Supabase project already exists.
-- Email delivery, OAuth consent screens, and password-reset mail.
-- Current Vercel preview URL for this branch before the pull request is opened.
+Production Supabase, production credentials, and production data were not used.

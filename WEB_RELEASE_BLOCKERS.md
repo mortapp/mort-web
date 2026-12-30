@@ -1,45 +1,36 @@
 # MORT Web Release Blockers
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-30  
 **Decision:** Not ready for production release or merge without owner review.
 
 This branch is a pull request only. It was not merged and was not deployed to production.
 
 ## Hard blockers
 
-1. **Preview Supabase project is required for authenticated preview QA.**  
-   Preview runtime clients refuse the production project `jxbnrkasktbhtiujkhay`. Preview builds can still complete, but dashboards and auth will not talk to production data. The owner must configure a separate QA Supabase URL and publishable key for Preview before signed-in preview testing. Those values were not available here.
+1. **Teen job visibility is blocked by backend RLS.**  
+   In the 2026-11-12 production schema, a teen can select an open approved job only if the teen can read the poster profile. Teens can read only their own profile. Local QA confirmed teens cannot see an open job that adults and staff can see. Backend owners need a security-definer visibility helper or a limited poster projection. The website must not bypass RLS.
 
-2. **Authenticated role isolation is not live-tested.**  
-   Server layouts, page gates, and proxy checks are in place, but teen/adult/guardian/staff sessions, cross-user IDs, and revoked guardian links were not exercised against production RLS.
+2. **Preview is not the root website app.**  
+   GitHub checks publish Vercel projects `mort-site` and `mort-legal`. `mort-site` root directory is `mort-website-nextjs/mort-site`. No `mort-web` preview of the root app was published. Owner must connect the root app to a Vercel project and set Preview env vars.
 
-3. **Support, report actions, disputes, and message moderation remain incomplete on the backend.**  
-   Staff can view reports, disputed applications, and flagged messages when RLS allows it. There is still no confirmed staff RPC for report status, dispute resolution, or message removal. Support tickets remain unavailable.
+3. **QA Supabase project is required for hosted preview sign-in.**  
+   Preview runtime refuses production project `jxbnrkasktbhtiujkhay`. Required Preview/Development variable names: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`.
 
-4. **Reviews and some assignment fields depend on production schema.**  
-   The reviews page fails closed if `reviews` is missing or unreadable. Assignment listing depends on `job_assignments` being selectable by the poster. Backend confirmation is required.
+4. **Staff actions are incomplete.**  
+   Reports and disputes are view-only. No confirmed staff RPC is wired for report status, dispute resolution, or message removal. Support tickets stay closed.
 
 5. **Owner approval is required before production.**  
-   Do not merge to `main`, promote a deployment, or change production environment variables or domains without explicit authorization.
+   Do not merge, promote, or change production environment variables or domains without explicit authorization.
 
 ## Needs owner decision
 
-- Provide or confirm the QA Supabase project for Preview.
-- Confirm whether staff should remain `profiles.role = admin` only, or move to the staff-role RPC discussed in open PR #48.
-- Confirm whether adult reviews are a launched feature or should stay hidden until the reviews table/RPC is approved.
-- Confirm marketing claims about address privacy and check-ins against the currently enabled production features and states.
-- Decide whether open draft PR #48 should land before or after this website branch.
+- Whether staff authorization should stay on `profiles.role = admin` or move to `mort_current_staff_roles_v1` after that RPC is applied.
+- Whether draft PR #48 should land before or after this branch.
+- Whether guardian-owned Stripe Connect should appear on the website after legal and provider approval. It is not enabled here.
+- Production Auth redirect allowlist, SMTP, and Google OAuth.
 
-## Not changed, still required for launch confidence
+## Not changed
 
-- Production Auth redirect allowlist and SMTP delivery
-- Live Google OAuth
-- Payment processing remains disabled; MORT does not process payroll
-- `/safety` pages and `legal.mortapp.org` were left untouched and still need their own owners
-- Development dependency advisories, including `cross-spawn`
-
-## Safe to review now
-
-- Public copy, theme, SEO, and mobile layout on a preview **after** QA Supabase is configured
-- Signed-out auth redirects
-- Local build, typecheck, lint, and contract tests
+- `/safety` pages and `legal.mortapp.org`
+- Payment activation
+- Age range 13–17

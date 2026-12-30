@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status } from '@/components/ui'
-import { setTeenPaused } from './actions'
+import { setTeenPaused, unlinkGuardian } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { Toast } from '@/components/toast'
 export const dynamic = 'force-dynamic'
@@ -20,6 +20,7 @@ export default async function Guardian({ searchParams }: { searchParams?: Promis
     .from('guardian_links')
     .select('*, profiles!guardian_links_teen_user_id_fkey(display_name, username, city, region, verification_status, account_status, guardian_paused)')
     .eq('guardian_user_id', user.id)
+    .eq('status', 'active')
     .order('created_at', { ascending: false })
 
   const teenIds = (connections || []).map((c: any) => c.teen_user_id)
@@ -135,6 +136,14 @@ export default async function Guardian({ searchParams }: { searchParams?: Promis
                       {paused ? '▶ Resume account' : '⏸ Pause account'}
                     </SubmitButton>
                   </form>
+                  {c.status === 'active' && (
+                    <form style={{ marginTop: 8 }}>
+                      <input type="hidden" name="link_id" value={c.id} />
+                      <SubmitButton formAction={unlinkGuardian} variant="ghost" size="sm" full pendingLabel="Unlinking…">
+                        Unlink this connection
+                      </SubmitButton>
+                    </form>
+                  )}
                 </div>
               )
             })}

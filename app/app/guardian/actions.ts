@@ -11,6 +11,21 @@ function fail(message: string): never {
   redirect(`/app/guardian?message=${encodeURIComponent(message)}`)
 }
 
+export async function unlinkGuardian(formData: FormData) {
+  const { supabase, profile } = await requireRole(['guardian', 'teen', 'admin'])
+  const linkId = v(formData, 'link_id')
+  const returnTo = profile?.role === 'teen' ? '/app/verify' : '/app/guardian'
+  if (!linkId) redirect(`${returnTo}?message=${encodeURIComponent('Missing guardian connection.')}`)
+
+  const { data, error } = await supabase.rpc('unlink_guardian', { p_link_id: linkId })
+  if (error) redirect(`${returnTo}?message=${encodeURIComponent(`Unlink failed: ${error.message}`)}`)
+  if (data && data.ok === false) {
+    redirect(`${returnTo}?message=${encodeURIComponent(data.message || data.code || 'The backend rejected this unlink request.')}`)
+  }
+
+  redirect(`${returnTo}?message=${encodeURIComponent('Guardian connection unlinked. Historical records are kept, and oversight for that link has ended.')}`)
+}
+
 // Guardian pause/resume goes through the guarded backend RPC, which verifies
 // an active, fully-consented guardian link (or admin staff role) before it
 // touches the teen's profile, and writes an audit record.

@@ -1,49 +1,35 @@
 # MORT Web Implementation Report
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-30  
 **Branch:** `cursor/mort-web-complete-1a88`  
 **Base:** `main`
 
-This change builds on the existing production website. It does not replace the marketplace backend, does not modify `/safety` pages, and does not deploy to production.
+This branch does not deploy to production, change domains, or modify `/safety` pages or `legal.mortapp.org`.
 
-## Public website
-- Default theme is now dark, with light remaining available through the existing toggle.
-- Theme tokens keep a near-black foundation and add a restrained blue accent beside silver text.
-- Marketing copy now describes MORT as a local marketplace for eligible teens 13–17, adults/businesses, and guardians.
-- Unsupported safety guarantees, PIN claims, fake “Verified” sample posters, and employment/payroll implications were removed or qualified.
-- A guardians section and guardian signup CTA were added.
-- Mobile homepage overflow, missing section navigation, clipped header actions, and leftover light-theme hero overlays were fixed.
-- SEO: metadata base, Open Graph, `robots.txt`, and `sitemap.xml`. Login and signup are `noindex`.
-- Skip link and page-level `main` landmarks were added.
+## Completed on this pass
 
-## Authentication and authorization
-- Proxy now redirects unauthenticated `/app` traffic to login and enforces role gates for teen, adult, guardian, admin, and challenges paths.
-- Teen job, job-detail, saved-job, and challenges pages now call `requireRole`.
-- Guardian layout now allows `guardian` and `admin`, matching the page and pause action.
-- `/app` sends adults, guardians, and admins to their role homes and shows a teen overview for teens.
-- `lib/site-url.ts` now reuses the stricter `safeNext` implementation.
-- Auth callback routes were preserved.
+- Guardian and teen can unlink an active connection through `unlink_guardian`.
+- Guardian dashboard and guardian notifications list only active links, so a revoked link disappears from oversight.
+- Adult job management can cancel an open or paused job through `manage_job_v2` action `cancel`.
+- Settings page is labeled Account settings, uses user-facing copy, and links to password reset, verification, notifications, and account deletion. Profile edits stay read-only because no profile-update RPC is available.
+- Staff reports read `safety_reports`. Staff disputes read `public.disputes`. Both stay view-only.
+- Verification page still prefers `list_my_verification_cases_v2` and falls back to `list_my_verification_cases_v1` when v2 is absent.
+- Sign out uses the server logout action and returns to login.
+- Job category labels are shown as readable names.
+- Preview, development, and unset `VERCEL_ENV` refuse the production Supabase project at runtime. Local QA may use a loopback HTTP Supabase URL. Only `VERCEL_ENV=production` may use `https://jxbnrkasktbhtiujkhay.supabase.co`.
 
-## Dashboards
-- Teen overview: jobs, applications, active work, earnings, messages, notifications, settings.
-- Notifications page: recent in-app activity from applications, messages, and authorized guardian safety pings. Copy states that web push/SMS/email alerts are not sent.
-- Adult assignments and reviews pages. Reviews fail closed if the backend table is unavailable.
-- Staff dashboard adds Disputes and Moderation tabs using existing application and message records. Status changes remain unavailable where no staff RPC exists.
-- Support remains fail-closed with email/Safety Center guidance.
+## Still limited by the backend
 
-## Environment isolation
-- Production still requires `https://jxbnrkasktbhtiujkhay.supabase.co`.
-- Preview and development now reject that production project.
-- Preview no longer falls back to the production origin when the URL is missing.
-- Server, browser, proxy, and password-guard configuration all use the same origin check.
-- `.env.local.example` now documents QA/local placeholders instead of the production project URL.
+- Teen job discovery is blocked by the production-shaped `jobs_select_visible` policy together with profile RLS. The website does not bypass RLS.
+- Staff cannot change report status, resolve disputes, or remove messages without a confirmed staff RPC.
+- Support tickets stay closed.
+- Profile editing stays unavailable.
+- Payments stay disabled. Guardian-owned Stripe Connect is not activated on the website.
+- Staff authorization still uses `profiles.role = admin` until `mort_current_staff_roles_v1` is applied and verified.
 
-## Tests
-- Added route-access, preview-isolation, and public-copy contract tests.
-- Fixed a pre-existing lint error in the date-of-birth age input.
+## Unchanged
 
-## Intentionally unchanged
 - `/safety`, `/app/safety`, `/legal/safety`
 - `legal.mortapp.org`
 - Production environment variables, domains, and deployments
-- Support-ticket schema and payment processing
+- Age range 13–17

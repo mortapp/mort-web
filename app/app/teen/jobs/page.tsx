@@ -70,6 +70,7 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
             <CategoryTile
               key={c}
               category={c}
+              label={jobCategoryLabel(c)}
               count={counts[c] || 0}
               active={category === c}
               href={`/app/teen/jobs?category=${encodeURIComponent(c)}`}

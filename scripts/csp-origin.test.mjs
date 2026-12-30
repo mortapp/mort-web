@@ -44,6 +44,28 @@ test('preview and development cannot use the production Supabase project', async
     () => cspOrigin.getSupabaseOrigin('', 'preview'),
     /HTTPS Supabase project URL/i,
   )
+  assert.throws(
+    () => cspOrigin.getSupabaseOrigin('https://jxbnrkasktbhtiujkhay.supabase.co', ''),
+    /must not use the production Supabase project/i,
+  )
+  assert.throws(
+    () => cspOrigin.getSupabaseOrigin('', ''),
+    /HTTPS Supabase project URL/i,
+  )
+})
+
+test('local development may use a loopback Supabase URL, but preview and production may not', async () => {
+  const cspOrigin = await import('../lib/supabase/csp-origin.mjs')
+  assert.equal(cspOrigin.getSupabaseOrigin('http://127.0.0.1:54321', 'development'), 'http://127.0.0.1:54321')
+  assert.equal(cspOrigin.getSupabaseOrigin('http://localhost:54321', ''), 'http://localhost:54321')
+  assert.throws(
+    () => cspOrigin.getSupabaseOrigin('http://127.0.0.1:54321', 'preview'),
+    /HTTPS Supabase project URL/i,
+  )
+  assert.throws(
+    () => cspOrigin.getSupabaseOrigin('http://127.0.0.1:54321', 'production'),
+    /HTTPS Supabase project URL|production Supabase origin/i,
+  )
 })
 
 test('preview CSP omits the production Supabase origin instead of failing the build', async () => {

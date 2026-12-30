@@ -6,6 +6,7 @@ import { RoleBadge } from '@/components/ui'
 import { Logomark } from '@/components/logomark'
 import { Icon } from '@/components/icons'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { logout } from '@/app/(auth)/actions'
 
 type NavItem = { href: string; icon: string; label: string; badge?: number; roles?: string[] }
 
@@ -30,7 +31,7 @@ const navItems: NavItem[] = [
   { href: '/app/safety', icon: 'alert', label: 'Safety center' },
   { href: '/app/verify', icon: 'shield', label: 'Identity verification' },
   { href: '/app/payments', icon: 'card', label: 'Payment prefs' },
-  { href: '/app/profile', icon: 'user', label: 'Profile' },
+  { href: '/app/profile', icon: 'user', label: 'Settings' },
   { href: '/app/support', icon: 'headset', label: 'Support' },
   { href: '/app/reports/new', icon: 'flag', label: 'Report issue' },
   { href: '/app/admin', icon: 'lock', label: 'Admin', roles: ['admin'] },
@@ -65,7 +66,7 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
     { label: 'Main', items: visibleItems.filter(i => ['Dashboard','Browse jobs','Applications','Active jobs','Saved jobs','Earnings','Challenges','Team hustles'].includes(i.label)) },
     { label: 'Adult', items: visibleItems.filter(i => ['Adult home','Post a job','My jobs','Applicants','Assignments','Reviews'].includes(i.label)) },
     { label: 'Guardian', items: visibleItems.filter(i => ['Guardian'].includes(i.label)) },
-    { label: 'Account', items: visibleItems.filter(i => ['Notifications','Messages','Safety center','Identity verification','Payment prefs','Profile','Support','Report issue'].includes(i.label)) },
+    { label: 'Account', items: visibleItems.filter(i => ['Notifications','Messages','Safety center','Identity verification','Payment prefs','Settings','Support','Report issue'].includes(i.label)) },
     { label: 'Admin', items: visibleItems.filter(i => ['Admin'].includes(i.label)) },
   ].filter(s => s.items.length > 0)
 
@@ -121,7 +122,7 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
         </nav>
 
         <div className="sidebar-footer">
-          <form action="/auth/signout" method="POST">
+          <form action={logout}>
             <button className="btn ghost" style={{ width: '100%', justifyContent: 'center', fontSize: 13 }}>
               Sign out
             </button>

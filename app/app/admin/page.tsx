@@ -25,13 +25,13 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     { data: flaggedMessages, error: flaggedError },
   ] = await Promise.all([
     supabase.from('verification_cases').select('id,user_id,verification_type,status,evidence_path,submitted_at,reviewed_at,reviewer_note').order('created_at', { ascending: false }).limit(50),
-    supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(50),
+    supabase.from('safety_reports').select('id,reporter_id,category,description,status,severity,created_at,immediate_danger').order('created_at', { ascending: false }).limit(50),
     supabase.rpc('mort_admin_list_users_v1'),
     supabase.from('role_requests').select('id,user_id,requested_role,status,submitted_at').eq('status', 'pending').order('submitted_at', { ascending: false }).limit(100),
     supabase.from('jobs').select('id', { count: 'exact', head: true }),
     supabase.from('safety_pings').select('*').eq('status', 'needs_help').order('created_at', { ascending: false }).limit(10),
     supabase.from('proof_uploads').select('*').order('created_at', { ascending: false }).limit(20),
-    supabase.from('job_applications').select('id, status, updated_at, jobs(title), profiles!job_applications_applicant_id_fkey(display_name)').eq('status', 'disputed').order('updated_at', { ascending: false }).limit(50),
+    supabase.from('disputes').select('id, status, category, description, created_at, opened_by').order('created_at', { ascending: false }).limit(50),
     supabase.from('messages').select('id, conversation_id, body, created_at, moderation_status').eq('moderation_status', 'flagged').order('created_at', { ascending: false }).limit(30),
   ])
 
@@ -88,12 +88,12 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
 
   const reportsContent = (
     <div className="grid two">
-      {reportsError && <div className="warning-box" role="alert">Reports could not be loaded. Refresh and try again.</div>}
-      {!reportsError && !reports?.length && <p style={{ fontSize: 13 }}>No reports filed.</p>}
-      {!reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Reports are view-only: production has no staff report-review RPC.</div>}
+      {reportsError && <div className="warning-box" role="alert">Safety reports could not be loaded. Refresh and try again.</div>}
+      {!reportsError && !reports?.length && <p style={{ fontSize: 13 }}>No safety reports filed.</p>}
+      {!reportsError && !!reports?.length && <div className="warning-box" role="status" style={{ marginBottom: 12 }}>Safety reports are view-only until a staff review action is applied and independently verified.</div>}
       {(reports || []).map((r: any) => (
-        <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.reason} subtitle={r.details} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}…`} status={r.status}>
-          <p className="muted" style={{ marginTop: 10 }}>Read-only: the production backend does not currently expose a staff report-status RPC.</p>
+        <AdminReviewCard key={r.id} icon="⚠️" iconColor="yellow" title={r.category || 'Safety report'} subtitle={r.description} meta={`reporter ${(r.reporter_id || '').slice(0, 8)}… · ${r.severity || 'normal'}${r.immediate_danger ? ' · immediate danger' : ''}`} status={r.status}>
+          <p className="muted" style={{ marginTop: 10 }}>Read-only: this dashboard does not change report status.</p>
         </AdminReviewCard>
       ))}
     </div>
@@ -133,17 +133,17 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
   const ticketsContent = (
     <div className="warning-box" role="status">
       <strong>Support inbox is not configured</strong>
-      <p style={{ marginTop: 6, fontSize: 13 }}>No support-table query is attempted. The production support schema is not deployed. Users can email <a href="mailto:support@mortapp.org">support@mortapp.org</a> or use Safety Center.</p>
+      <p style={{ marginTop: 6, fontSize: 13 }}>No support-table query is attempted. In-app support tickets are unavailable. Users can email <a href="mailto:support@mortapp.org">support@mortapp.org</a> or use Safety Center.</p>
     </div>
   )
 
   const disputesContent = (
     <div className="grid two">
-      {disputesError && <div className="warning-box" role="alert">Disputed applications could not be loaded. Refresh and try again.</div>}
-      {!disputesError && !disputedApps?.length && <p style={{ fontSize: 13 }}>No disputed applications are visible to this staff account.</p>}
-      {(disputedApps || []).map((application: any) => (
-        <AdminReviewCard key={application.id} icon="⚖️" iconColor="yellow" title={application.jobs?.title || 'Disputed application'} subtitle={application.profiles?.display_name || 'Applicant'} meta={application.updated_at ? `updated ${new Date(application.updated_at).toLocaleString()}` : undefined} status={application.status}>
-          <p className="muted" style={{ marginTop: 10 }}>Read-only: dispute resolution stays with the backend workflow. This dashboard does not change application status.</p>
+      {disputesError && <div className="warning-box" role="alert">Disputes could not be loaded. Refresh and try again.</div>}
+      {!disputesError && !disputedApps?.length && <p style={{ fontSize: 13 }}>No disputes are visible to this staff account.</p>}
+      {(disputedApps || []).map((dispute: any) => (
+        <AdminReviewCard key={dispute.id} icon="⚖️" iconColor="yellow" title={dispute.category || 'Dispute'} subtitle={dispute.description} meta={dispute.created_at ? `opened ${new Date(dispute.created_at).toLocaleString()}` : undefined} status={dispute.status}>
+          <p className="muted" style={{ marginTop: 10 }}>Read-only: this dashboard does not resolve disputes. A staff resolution action is not available here.</p>
         </AdminReviewCard>
       ))}
     </div>
@@ -230,7 +230,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
 
   return (
     <div className={`${styles.dashboard} mort-admin-dashboard`}>
-      <PageHeaderWithActions title="Staff dashboard" eyebrow="Administration" description="Review users, verification, reports, disputes, flagged messages, and proof. Support stays closed until its database schema is deployed." />
+      <PageHeaderWithActions title="Staff dashboard" eyebrow="Administration" description="Review users, verification, reports, disputes, flagged messages, and proof. Support tickets stay closed." />
       <Toast message={sp?.error || sp?.message} variant={sp?.error ? 'error' : 'default'} />
       {safetyPingsError && <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>Safety pings could not be loaded; the dashboard may be incomplete.</div>}
 
