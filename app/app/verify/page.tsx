@@ -18,7 +18,8 @@ export default async function Verify({ searchParams }: { searchParams?: Promise<
       ? supabase.from('guardian_links').select('id, status').eq('teen_user_id', user.id).eq('status', 'active')
       : Promise.resolve({ data: [] as { id: string; status: string }[], error: null }),
   ])
-  const { data: cases, error: casesError } = casesV2.error
+  const missingV2 = casesV2.error?.code === 'PGRST202' || /could not find the function public\.list_my_verification_cases_v2/i.test(casesV2.error?.message || '')
+  const { data: cases, error: casesError } = missingV2
     ? await supabase.rpc('list_my_verification_cases_v1')
     : casesV2
   const guardianLinks = guardianLinksResult.data

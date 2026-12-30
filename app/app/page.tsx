@@ -4,6 +4,8 @@ import { requireUser } from '@/lib/auth'
 import { PageHeaderWithActions, Status, MetricCard } from '@/components/ui'
 import { CountUp } from '@/components/count-up'
 import { dashboardHomeForRole } from '@/lib/route-access.mjs'
+import { listTeenOpenJobs } from '@/lib/teen-job-feed'
+import { listMyJobApplications } from '@/lib/my-applications'
 export const dynamic = 'force-dynamic'
 
 export default async function Dashboard() {
@@ -16,17 +18,14 @@ export default async function Dashboard() {
     redirect('/app/onboarding?message=' + encodeURIComponent('Complete onboarding and wait for account approval before opening the dashboard.'))
   }
 
-  const [
-    { count: jobsCount },
-    { count: appsCount },
-    { count: activeCount },
-    { data: recentApps },
-  ] = await Promise.all([
-    supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('status', 'open'),
-    supabase.from('job_applications').select('id', { count: 'exact', head: true }).eq('applicant_id', user.id),
-    supabase.from('job_applications').select('id', { count: 'exact', head: true }).eq('applicant_id', user.id).eq('status', 'accepted'),
-    supabase.from('job_applications').select('id, status, created_at, jobs(title)').eq('applicant_id', user.id).order('created_at', { ascending: false }).limit(5),
+  const [openJobs, appsListed] = await Promise.all([
+    listTeenOpenJobs(supabase, { limit: 50 }),
+    listMyJobApplications(supabase),
   ])
+  const jobsCount = openJobs.jobs.length
+  const appsCount = appsListed.applications.length
+  const activeCount = appsListed.applications.filter((application) => application.status === 'accepted').length
+  const recentApps = appsListed.applications.slice(0, 5)
 
   return (
     <>

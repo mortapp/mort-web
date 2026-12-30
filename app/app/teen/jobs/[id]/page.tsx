@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, Status, CategoryPill } from '@/components/ui'
 import { applyToJob, saveJob } from '../../actions'
+import { getTeenOpenJob } from '@/lib/teen-job-feed'
 import { SubmitButton } from '@/components/submit-button'
 import { Toast } from '@/components/toast'
 export const dynamic = 'force-dynamic'
@@ -11,7 +12,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   const { id } = await params
   const sp = await searchParams
   const { supabase } = await requireRole(['teen'])
-  const { data: job, error } = await supabase.from('jobs').select('*').eq('id', id).maybeSingle()
+  const { job, error } = await getTeenOpenJob(supabase, id)
 
   if (error || !job) return (
     <div className="empty-state">
@@ -27,7 +28,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
       <PageHeaderWithActions
         title={job.title}
         eyebrow="Job detail"
-        description={`${job.city}, ${job.region} · ${job.location_text}`}
+        description={`${job.city}, ${job.state} · ${job.location_text}`}
       >
         <Link href="/app/teen/jobs" className="btn ghost">← Back to jobs</Link>
       </PageHeaderWithActions>
@@ -61,7 +62,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             <div className="grid two" style={{gap:16}}>
               <div>
                 <h4 style={{marginBottom:4}}>Location</h4>
-                <p style={{fontSize:14}}>{job.city}, {job.region}</p>
+                <p style={{fontSize:14}}>{job.city}, {job.state}</p>
                 <p style={{fontSize:13,color:'var(--muted)'}}>{job.location_text}</p>
               </div>
               <div>

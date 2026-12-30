@@ -46,6 +46,17 @@ test('adult, guardian, and admin layouts enforce server-side roles', () => {
   assert.match(readFileSync(new URL('../app/app/admin/layout.tsx', import.meta.url), 'utf8'), /requireRole\(\['admin'\]\)/)
 })
 
+test('users without a role are sent to onboarding, and public auth paths are not role-gated', () => {
+  assert.equal(dashboardHomeForRole(null), '/app/onboarding')
+  assert.equal(dashboardHomeForRole('pending'), '/app/onboarding')
+  assert.equal(requiredRolesForPath('/app/onboarding'), null)
+  assert.equal(requiredRolesForPath('/login'), null)
+  assert.equal(requiredRolesForPath('/auth/callback'), null)
+  assert.equal(requiredRolesForPath('/reset-password'), null)
+  assert.equal(requiredRolesForPath('/update-password'), null)
+  assert.equal(requiredRolesForPath('/safety'), null)
+})
+
 test('proxy enforces authentication and role gates for app routes', () => {
   const source = readFileSync(new URL('../lib/supabase/proxy.ts', import.meta.url), 'utf8')
   assert.match(source, /loginRedirect/)

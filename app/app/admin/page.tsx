@@ -2,7 +2,7 @@ import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, MetricCard, AdminReviewCard } from '@/components/ui'
 import { CountUp } from '@/components/count-up'
 import { LocalTabs } from '@/components/local-tabs'
-import { reviewRoleRequest, reviewVerificationCase } from './actions'
+import { reviewJobSafety, reviewRoleRequest, reviewVerificationCase } from './actions'
 import { SubmitButton } from '@/components/submit-button'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { Toast } from '@/components/toast'
@@ -23,6 +23,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     { data: proofUploads, error: proofError },
     { data: disputedApps, error: disputesError },
     { data: flaggedMessages, error: flaggedError },
+    { data: jobsAwaitingReview, error: jobReviewError },
   ] = await Promise.all([
     supabase.from('verification_cases').select('id,user_id,verification_type,status,evidence_path,submitted_at,reviewed_at,reviewer_note').order('created_at', { ascending: false }).limit(50),
     supabase.from('safety_reports').select('id,reporter_id,category,description,status,severity,created_at,immediate_danger').order('created_at', { ascending: false }).limit(50),
@@ -33,6 +34,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
     supabase.from('proof_uploads').select('*').order('created_at', { ascending: false }).limit(20),
     supabase.from('disputes').select('id, status, category, description, created_at, opened_by').order('created_at', { ascending: false }).limit(50),
     supabase.from('messages').select('id, conversation_id, body, created_at, moderation_status').eq('moderation_status', 'flagged').order('created_at', { ascending: false }).limit(30),
+    supabase.from('jobs').select('id,title,status,safety_review_status,created_at').eq('status', 'under_review').order('created_at', { ascending: false }).limit(30),
   ])
 
   const signedUrls: Record<string, string> = {}
@@ -128,6 +130,23 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
         </div>
       )}
     </>
+  )
+
+  const jobReviewContent = (
+    <div className="grid two">
+      {jobReviewError && <div className="warning-box" role="alert">Jobs awaiting review could not be loaded.</div>}
+      {!jobReviewError && !jobsAwaitingReview?.length && <p style={{ fontSize: 13 }}>No jobs are waiting for safety review.</p>}
+      {(jobsAwaitingReview || []).map((job: any) => (
+        <AdminReviewCard key={job.id} icon="💼" iconColor="blue" title={job.title} subtitle={job.safety_review_status} status={job.status}>
+          <form action={reviewJobSafety} className="row-actions" style={{ marginTop: 12 }}>
+            <input type="hidden" name="job_id" value={job.id} />
+            <input name="reason" placeholder="Reason required to reject" maxLength={500} aria-label={`Review reason for ${job.title}`} />
+            <SubmitButton name="decision" value="approve" size="sm" pendingLabel="Approving…">Approve job</SubmitButton>
+            <SubmitButton name="decision" value="reject" variant="danger" size="sm" pendingLabel="Rejecting…">Reject job</SubmitButton>
+          </form>
+        </AdminReviewCard>
+      ))}
+    </div>
   )
 
   const ticketsContent = (
@@ -255,6 +274,7 @@ export default async function Admin({ searchParams }: { searchParams?: Promise<R
       <LocalTabs
         tabs={[
           { key: 'verifications', label: 'Verifications', icon: '✅', badge: pendingVerifications, content: verificationsContent },
+          { key: 'jobs', label: 'Job review', icon: '💼', badge: jobsAwaitingReview?.length || 0, content: jobReviewContent },
           { key: 'reports', label: 'Reports', icon: '⚠️', badge: openReports, content: reportsContent },
           { key: 'disputes', label: 'Disputes', icon: '⚖️', badge: disputedApps?.length || 0, content: disputesContent },
           { key: 'moderation', label: 'Moderation', icon: '🛡️', badge: flaggedMessages?.length || 0, content: moderationContent },

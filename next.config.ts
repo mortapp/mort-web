@@ -44,6 +44,12 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  // VERCEL_ENV is server-only. Copy it into the browser bundle so production
+  // client auth can use the production Supabase project, while preview builds
+  // still refuse that project.
+  env: {
+    NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV || '',
+  },
   reactStrictMode: true,
   turbopack: { root: process.cwd() },
   outputFileTracingRoot: process.cwd(),

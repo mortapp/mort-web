@@ -1,20 +1,20 @@
-This is website. The website branch completed dashboard, isolation, and local role-testing work that the existing backend can support, and left backend-only gaps documented.
+This is website. The website switched teen discovery and application lists to sanctioned RPCs, restored the production shared layout for `/safety` and `/legal`, and made production browser auth detection explicit.
 
 # Website Implementation Report
 
 **Date:** 2026-12-30  
-**Branch:** `cursor/mort-web-complete-1a88`  
-**PR:** https://github.com/mortapp/mort-web/pull/49
+**Branch:** `cursor/mort-web-complete-1a88`
 
-## Done
+## Changes
 
-- Reviewed PR #49, draft PR #48, and Mort PRs #148 through #152 without modifying them.
-- Added guardian unlink, adult job cancel, settings links, safety-report and dispute staff views, verification RPC fallback, sign-out redirect, readable category labels, and active-only guardian oversight.
-- Refused the production Supabase project for preview, development, and local runs that do not set `VERCEL_ENV=production`.
-- Built a local schema-only QA stack and exercised signed-in role journeys.
+- Teen job lists and details use `list_open_jobs_page`, the same feed Flutter uses.
+- Application lists use `get_my_job_applications`, because the production-shaped schema grants no direct `job_applications` select.
+- Staff can approve or reject jobs awaiting review with `mort_review_job`.
+- Verification falls back to `list_my_verification_cases_v1` only when v2 is missing.
+- `next.config.ts` copies `VERCEL_ENV` to `NEXT_PUBLIC_VERCEL_ENV` so the browser client can recognize production.
+- Shared `app/layout.tsx` and `app/mort-2-theme.css` were restored to production defaults so `/safety` and `/legal` keep the production first paint and metadata.
+- A non-destructive proposal, `supabase/proposals/20261230_fix_list_open_jobs_page_jsonb_arity.sql`, repairs the dump function that exceeds PostgreSQL's 100-argument limit. It was applied only to the local QA database.
 
-## Not done
+## Not applied to production
 
-- Teen marketplace discovery remains blocked by job and profile RLS.
-- Staff resolution actions, support tickets, profile edits, and payments remain unavailable.
-- Hosted preview of the root website app is not configured.
+No migration, deploy, or environment change was made.

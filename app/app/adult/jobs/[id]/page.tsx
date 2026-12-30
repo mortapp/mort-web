@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, CategoryPill } from '@/components/ui'
 import { setApplicationStatus } from '../../actions'
+import { listMyJobApplications } from '@/lib/my-applications'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { SubmitButton } from '@/components/submit-button'
 export const dynamic = 'force-dynamic'
@@ -12,7 +13,7 @@ export default async function AdultJobDetail({ params }: { params: Promise<{ id:
 
   const [{ data: job, error: jobError }, { data: apps, error: appsError }] = await Promise.all([
     supabase.from('jobs').select('*').eq('id', id).maybeSingle(),
-    supabase.from('job_applications').select('*, profiles!job_applications_applicant_id_fkey(display_name, username, city, region)').eq('job_id', id).order('created_at', { ascending: false }),
+    listMyJobApplications(supabase).then((result) => ({ data: result.applications.filter((application) => application.job_id === id), error: result.error ? { message: result.error } : null })),
   ])
 
   if (jobError) return <div className="error" role="alert">Job could not be loaded. Refresh and try again.</div>

@@ -3,17 +3,14 @@ import { PageHeaderWithActions, Status, EmptyState, CategoryPill } from '@/compo
 import { ProofUpload } from '@/components/proof-upload'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { Toast } from '@/components/toast'
+import { listMyJobApplications } from '@/lib/my-applications'
 export const dynamic = 'force-dynamic'
 
 export default async function Active({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const sp = await searchParams
-  const { supabase, user } = await requireRole(['teen'])
-  const { data: apps } = await supabase
-    .from('job_applications')
-    .select('*, jobs(*)')
-    .eq('applicant_id', user.id)
-    .eq('status', 'accepted')
-    .order('updated_at', { ascending: false })
+  const { supabase } = await requireRole(['teen'])
+  const listed = await listMyJobApplications(supabase)
+  const apps = listed.applications.filter((application) => application.status === 'accepted')
 
   const appIds = (apps || []).map((a: any) => a.id)
   const { data: proofRows } = appIds.length
