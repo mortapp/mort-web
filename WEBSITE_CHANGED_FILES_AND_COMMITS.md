@@ -10,8 +10,9 @@ This is website. The website changed dashboard, auth, isolation, and report file
 ## This pass
 
 - `a9758f800a869cfa381ba03ae3b8b8ed1b21b255` fix(web): close dashboard gaps found in local role testing
+- `600217f` docs(web): record the dashboard readiness commit
 
-That commit updates:
+Those commits update:
 
 - `app/app/admin/page.tsx`
 - `app/app/adult/actions.ts`
