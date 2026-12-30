@@ -6,6 +6,7 @@ import { RoleBadge } from '@/components/ui'
 import { Logomark } from '@/components/logomark'
 import { Icon } from '@/components/icons'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { logout } from '@/app/(auth)/actions'
 
 type NavItem = { href: string; icon: string; label: string; badge?: number; roles?: string[] }
 
@@ -22,12 +23,15 @@ const navItems: NavItem[] = [
   { href: '/app/adult/post-job', icon: 'plus', label: 'Post a job', roles: ['adult','admin'] },
   { href: '/app/adult/jobs', icon: 'folder', label: 'My jobs', roles: ['adult','admin'] },
   { href: '/app/adult/applications', icon: 'users', label: 'Applicants', roles: ['adult','admin'] },
+  { href: '/app/adult/assignments', icon: 'bolt', label: 'Assignments', roles: ['adult','admin'] },
+  { href: '/app/adult/reviews', icon: 'star', label: 'Reviews', roles: ['adult','admin'] },
   { href: '/app/guardian', icon: 'shield', label: 'Guardian', roles: ['guardian','admin'] },
+  { href: '/app/notifications', icon: 'bell', label: 'Notifications' },
   { href: '/app/messages', icon: 'message', label: 'Messages' },
   { href: '/app/safety', icon: 'alert', label: 'Safety center' },
   { href: '/app/verify', icon: 'shield', label: 'Identity verification' },
   { href: '/app/payments', icon: 'card', label: 'Payment prefs' },
-  { href: '/app/profile', icon: 'user', label: 'Profile' },
+  { href: '/app/profile', icon: 'user', label: 'Settings' },
   { href: '/app/support', icon: 'headset', label: 'Support' },
   { href: '/app/reports/new', icon: 'flag', label: 'Report issue' },
   { href: '/app/admin', icon: 'lock', label: 'Admin', roles: ['admin'] },
@@ -59,10 +63,10 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
   const visibleItems = navItems.filter(item => !item.roles || item.roles.includes(role))
 
   const sections: { label: string; items: NavItem[] }[] = [
-    { label: 'Main', items: visibleItems.filter(i => ['Dashboard','Browse jobs','Applications','Active jobs','Saved jobs','Earnings','Challenges','Team hustles','Adult home','Post a job','My jobs','Applicants'].includes(i.label)) },
-    { label: 'Adult', items: visibleItems.filter(i => ['Adult home','Post a job','My jobs','Applicants'].includes(i.label)) },
+    { label: 'Main', items: visibleItems.filter(i => ['Dashboard','Browse jobs','Applications','Active jobs','Saved jobs','Earnings','Challenges','Team hustles'].includes(i.label)) },
+    { label: 'Adult', items: visibleItems.filter(i => ['Adult home','Post a job','My jobs','Applicants','Assignments','Reviews'].includes(i.label)) },
     { label: 'Guardian', items: visibleItems.filter(i => ['Guardian'].includes(i.label)) },
-    { label: 'Account', items: visibleItems.filter(i => ['Messages','Safety center','Identity verification','Payment prefs','Profile','Support','Report issue'].includes(i.label)) },
+    { label: 'Account', items: visibleItems.filter(i => ['Notifications','Messages','Safety center','Identity verification','Payment prefs','Settings','Support','Report issue'].includes(i.label)) },
     { label: 'Admin', items: visibleItems.filter(i => ['Admin'].includes(i.label)) },
   ].filter(s => s.items.length > 0)
 
@@ -118,7 +122,7 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
         </nav>
 
         <div className="sidebar-footer">
-          <form action="/auth/signout" method="POST">
+          <form action={logout}>
             <button className="btn ghost" style={{ width: '100%', justifyContent: 'center', fontSize: 13 }}>
               Sign out
             </button>
@@ -152,7 +156,7 @@ export function AppShell({ children, role = 'none', displayName, xp = 0, verific
           </div>
         </header>
 
-        <main className="app-content">
+        <main id="main" className="app-content">
           {children}
         </main>
       </div>

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, Status, EmptyState, CategoryPill } from '@/components/ui'
+import { jobCategoryLabel } from '@/lib/categories'
 import { setJobStatus } from '../actions'
 import { Toast } from '@/components/toast'
 export const dynamic = 'force-dynamic'
@@ -34,7 +35,7 @@ export default async function MyJobs({ searchParams }: { searchParams?: Promise<
                   <h3 className="job-card-title">{j.title}</h3>
                   <span className="job-card-pay">{j.pay_label || centsToDollars(j.pay_amount_cents)}</span>
                 </div>
-                <div className="job-card-meta">{j.category} · {j.city}, {j.region}</div>
+                <div className="job-card-meta">{jobCategoryLabel(j.category)} · {j.city}, {j.region}</div>
                 <div className="job-card-badges">
                   <Status value={j.status} />
                 </div>
@@ -47,6 +48,15 @@ export default async function MyJobs({ searchParams }: { searchParams?: Promise<
                       <input type="hidden" name="client_request_id" value={randomUUID()} />
                       <input type="hidden" name="expected_updated_at" value={j.updated_at} />
                       <button className="btn ghost sm">{j.status === 'open' ? 'Pause' : 'Resume'}</button>
+                    </form>
+                  )}
+                  {profile?.role === 'adult' && ['open', 'paused'].includes(j.status) && (
+                    <form action={setJobStatus}>
+                      <input type="hidden" name="job_id" value={j.id} />
+                      <input type="hidden" name="status" value="cancelled" />
+                      <input type="hidden" name="client_request_id" value={randomUUID()} />
+                      <input type="hidden" name="expected_updated_at" value={j.updated_at} />
+                      <button className="btn danger sm">Cancel job</button>
                     </form>
                   )}
                 </div>

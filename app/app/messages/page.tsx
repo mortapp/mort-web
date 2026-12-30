@@ -32,7 +32,7 @@ export default async function Messages({ searchParams }: { searchParams?: Promis
 
       <div className="card info-card" style={{ marginBottom: 24 }}>
         <p style={{ fontSize: 13, margin: 0 }}>
-          To start a new conversation, open an application from <Link href="/app/teen/applications" style={{ color: 'var(--baby-blue)' }}>My applications</Link> (teen) or <Link href="/app/adult/applications" style={{ color: 'var(--baby-blue)' }}>Applicants</Link> (adult) and tap <strong>Message</strong>. This keeps every thread tied to a real job — no random DMs.
+          To start a new conversation, open an accepted application from <Link href="/app/teen/applications">My applications</Link> if you are a teen, or <Link href="/app/adult/applications">Applicants</Link> if you posted the job, then choose Message. Threads stay tied to a real job.
         </p>
       </div>
 

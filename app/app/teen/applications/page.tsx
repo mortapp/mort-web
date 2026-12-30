@@ -2,6 +2,7 @@ import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, ApplicationCard, EmptyState, CategoryPill, StatusJourney } from '@/components/ui'
 import { startThreadFromApplication } from '../../messages/actions'
+import { listMyJobApplications } from '@/lib/my-applications'
 import { Toast } from '@/components/toast'
 export const dynamic = 'force-dynamic'
 
@@ -9,12 +10,8 @@ export const dynamic = 'force-dynamic'
 // Status vocabulary: submitted, withdrawn, shortlisted, accepted, rejected, cancelled.
 export default async function Applications({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const sp = await searchParams
-  const { supabase, user } = await requireRole(['teen'])
-  const { data: apps } = await supabase
-    .from('job_applications')
-    .select('*, jobs(*), job_assignments(application_id, id)')
-    .eq('applicant_id', user.id)
-    .order('created_at', { ascending: false })
+  const { supabase } = await requireRole(['teen'])
+  const { applications: apps } = await listMyJobApplications(supabase)
 
   return (
     <>

@@ -1,5 +1,7 @@
 // MORT — monochrome editorial site. Light is the default presentation; the
 // voyage atmosphere stays behind routes in dark mode (restrained inside /app).
+// Shared layout defaults stay aligned with production so /safety and /legal
+// keep the same first paint, metadata, and theme tokens.
 import './globals.css'
 import './mort-2-theme.css'
 import { MortAtmosphere } from '@/components/mort-atmosphere'

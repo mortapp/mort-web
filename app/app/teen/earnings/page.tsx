@@ -2,16 +2,13 @@ import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, Status, MetricCard } from '@/components/ui'
 import { CountUp } from '@/components/count-up'
+import { listMyJobApplications } from '@/lib/my-applications'
 export const dynamic = 'force-dynamic'
 
 export default async function Earnings() {
-  const { supabase, user } = await requireRole(['teen'])
-  const { data: apps } = await supabase
-    .from('job_applications')
-    .select('*, jobs(pay_amount_cents,pay_label,title,category,city,region,status)')
-    .eq('applicant_id', user.id)
-    .eq('status', 'accepted')
-    .order('created_at', {ascending:false})
+  const { supabase } = await requireRole(['teen'])
+  const listed = await listMyJobApplications(supabase)
+  const apps = listed.applications.filter((application) => application.status === 'accepted')
 
   const total = (apps||[]).filter((a: any) => a.jobs?.status === 'completed').reduce((s: number, a: any) => s + (a.jobs?.pay_amount_cents || 0), 0)
   const completed = (apps||[]).filter((a: any) => a.jobs?.status === 'completed').length

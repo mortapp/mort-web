@@ -1,5 +1,17 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { getSupabaseOrigin } from '@/lib/supabase/csp-origin.mjs'
+import { dashboardHomeForRole, isAppPath, requiredRolesForPath } from '@/lib/route-access.mjs'
+
+function loginRedirect(request: NextRequest, pathname: string, search: string) {
+  const loginUrl = request.nextUrl.clone()
+  loginUrl.pathname = '/login'
+  loginUrl.search = ''
+  const next = `${pathname}${search}`
+  loginUrl.searchParams.set('next', next.startsWith('/app') ? next : '/app')
+  loginUrl.searchParams.set('message', 'Sign in to continue where you left off.')
+  return NextResponse.redirect(loginUrl)
+}
 
 export async function updateSession(request: NextRequest, originalAppPath?: string) {
   const forwardRequest = () => {
@@ -8,9 +20,24 @@ export async function updateSession(request: NextRequest, originalAppPath?: stri
     return NextResponse.next({ request: { headers } })
   }
   let response = forwardRequest()
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-  if (!url || !key) return response
+  if (!configuredUrl || !key) {
+    if (isAppPath(request.nextUrl.pathname)) {
+      return loginRedirect(request, request.nextUrl.pathname, request.nextUrl.search)
+    }
+    return response
+  }
+
+  let url: string
+  try {
+    url = getSupabaseOrigin(configuredUrl, process.env.VERCEL_ENV)
+  } catch {
+    if (isAppPath(request.nextUrl.pathname)) {
+      return loginRedirect(request, request.nextUrl.pathname, request.nextUrl.search)
+    }
+    return response
+  }
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -25,6 +52,30 @@ export async function updateSession(request: NextRequest, originalAppPath?: stri
     }
   })
 
-  await supabase.auth.getUser()
+  const { data: { user } } = await supabase.auth.getUser()
+  const pathname = request.nextUrl.pathname
+
+  if (isAppPath(pathname) && !user) {
+    return loginRedirect(request, pathname, request.nextUrl.search)
+  }
+
+  const requiredRoles = requiredRolesForPath(pathname)
+  if (user && requiredRoles) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role, account_status, onboarding_completed_at, date_of_birth')
+      .eq('id', user.id)
+      .maybeSingle()
+
+    const role = profile?.role
+    if (!role || !requiredRoles.includes(role)) {
+      const home = dashboardHomeForRole(role)
+      const redirectUrl = request.nextUrl.clone()
+      redirectUrl.pathname = home
+      redirectUrl.search = ''
+      return NextResponse.redirect(redirectUrl)
+    }
+  }
+
   return response
 }

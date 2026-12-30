@@ -28,9 +28,4 @@ export async function getSiteUrlFromHeaders() {
   return `${proto}://${host}`
 }
 
-export function safeNext(value: string | null | undefined, fallback = '/app') {
-  if (!value) return fallback
-  if (!value.startsWith('/')) return fallback
-  if (value.startsWith('//')) return fallback
-  return value
-}
+export { safeNext } from '@/lib/site-url.mjs'

@@ -1,14 +1,15 @@
 import Link from 'next/link'
-import { requireUser } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, EmptyState, JobCard, CategoryTile } from '@/components/ui'
 import { normalizeJobCategory, jobCategoryLabel, JOB_CATEGORIES } from '@/lib/categories'
+import { listTeenOpenJobs } from '@/lib/teen-job-feed'
 export const dynamic = 'force-dynamic'
 
 const FEATURED_CATEGORIES = JOB_CATEGORIES.map((c) => c.value)
 
 export default async function Jobs({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
-  const { supabase, user } = await requireUser()
+  const { supabase, user } = await requireRole(['teen'])
   const sp = await searchParams
   const rawCategory = sp?.category
   const category = normalizeJobCategory(rawCategory)
@@ -19,18 +20,16 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
   const { data: myProfile } = await supabase.from('profiles').select('guardian_paused').eq('id', user.id).maybeSingle()
   const isPaused = !!myProfile?.guardian_paused
 
-  // Live counts per category so the tiles aren't guessing.
-  const { data: openJobsForCounts } = await supabase.from('jobs').select('category').eq('status', 'open')
+  // Teen discovery uses the sanctioned marketplace feed. Direct jobs reads are
+  // hidden from teens by profile RLS, even when the job is open and approved.
+  const feed = await listTeenOpenJobs(supabase, { keyword: q, category, limit: 50 })
+  const jobs = feed.jobs
+  const error = feed.error
   const counts: Record<string, number> = {}
-  for (const j of openJobsForCounts || []) {
+  for (const j of jobs) {
     const key = (j.category || '').toLowerCase().trim()
     if (key) counts[key] = (counts[key] || 0) + 1
   }
-
-  let query = supabase.from('jobs').select('*').eq('status','open').order('created_at',{ascending:false}).limit(60)
-  if (category) query = query.eq('category', category)
-  if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`)
-  const { data: jobs, error } = await query
 
   return (
     <>
@@ -70,6 +69,7 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
             <CategoryTile
               key={c}
               category={c}
+              label={jobCategoryLabel(c)}
               count={counts[c] || 0}
               active={category === c}
               href={`/app/teen/jobs?category=${encodeURIComponent(c)}`}
@@ -78,7 +78,7 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
         </div>
       </div>
 
-      {error && <div className="error" style={{marginBottom:16}}>{error.message}</div>}
+      {error && <div className="error" style={{marginBottom:16}}>Open jobs could not be loaded. Refresh and try again.</div>}
 
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:16}}>
         <h4 style={{margin:0}}>{category ? jobCategoryLabel(category) : 'All open jobs'}</h4>
