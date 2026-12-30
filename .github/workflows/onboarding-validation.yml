@@ -26,6 +26,8 @@ on:
       - "components/onboarding-form.tsx"
       - "lib/auth.ts"
       - "scripts/onboarding-v2-contract.test.mjs"
+      - "scripts/guardian-setup-grant.test.mjs"
+      - "supabase/migrations/**"
       - "package.json"
       - "package-lock.json"
       - "tsconfig.json"
