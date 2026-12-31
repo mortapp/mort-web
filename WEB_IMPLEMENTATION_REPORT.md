@@ -1,11 +1,10 @@
 # MORT Web Implementation Report
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-31  
 **Branch:** `cursor/mort-web-dashboards-qa-bc4e`  
 **Base:** `cursor/mort-web-complete-1a88` (PR #49)  
-**Pass:** 2 — Total Project Completion  
-**Implementation commit:** `e39da67ee38f4b5db80e5313e4a0e1e2a1d895b4`  
-**Prior implementation commits preserved:** `6c15265`, `3e87f72`, `041c2f5`, `5025e46`
+**Pass:** Founder UI consistency and teen school-email policy  
+**Prior implementation commits preserved:** `fbe3508`, `512f8a9`, `e39da67`, `6c15265`
 
 This change builds on PR #49 and the first PR #51 dashboard pass. It does not replace the marketplace backend, does not modify `/safety` pages or `legal.mortapp.org`, and does not deploy to production.
 
@@ -57,7 +56,14 @@ These figures separate engineering work from launch authorization. They are not 
 
 ## Design
 - Dark theme keeps near-black `#0B0C0E` background and charcoal surfaces.
-- Accent remains `#00FF88` for the homepage mark, focus rings, and selected labels. Primary buttons stay high-contrast white on the dark theme.
+- Accent remains `#00FF88` for primary buttons, focus rings, and selected labels on the dark theme.
+- Admin, onboarding, auth, teen, adult, and business surfaces use the near-black `#0B0C0E` canvas and charcoal elevated panels.
+- `/app/business` and `/app/business/*` redirect adult and admin accounts to the matching adult marketplace tools.
+
+## Teen school-email policy
+- `lib/school-email.mjs` classifies school emails (`.edu`, `.k12.*.us`, `.ac.*`, configured domains) and personal/consumer domains.
+- A personal email cannot open teen onboarding or `/app/teen/*`. The website rewrites the destination to adult onboarding or the adult dashboard and shows: "Teen accounts require a school email. Because you signed in with a personal email, you've been automatically switched to an Adult account. If you're a teen, sign out and log in with your school email."
+- Production `save_my_onboarding_account_v2` still derives teen vs adult from date of birth and rejects a 13–17 account whose email is not an approved school domain. The website does not submit a teen save for a personal email under 18.
 
 ## Legal
 - `LEGAL_READINESS_REGISTER.md` remains `draft_attorney_review`.

@@ -1,9 +1,9 @@
 # MORT Web Test Results
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-31  
 **Branch:** `cursor/mort-web-dashboards-qa-bc4e`  
-**Pass:** 2 — Total Project Completion  
-**Commit tested:** `e39da67ee38f4b5db80e5313e4a0e1e2a1d895b4`
+**Pass:** Founder UI consistency and teen school-email policy  
+**Commit tested:** working tree after merge `cb7c7ca`
 
 Commands were run locally in this workspace. No production credentials were used. Build used a publishable placeholder key. Skipped tests were not counted as passes.
 
@@ -23,7 +23,7 @@ Verification is below implementation because authenticated role sessions and liv
 
 ### `npm run test:production-config`
 **Result:** PASS  
-102 tests, 0 failures, 0 skipped.
+114 tests, 0 failures, 0 skipped.
 
 Includes prior contract tests plus:
 - job-search sanitization
@@ -38,9 +38,8 @@ Includes prior contract tests plus:
 `tsc --noEmit`
 
 ### `npm run lint`
-**Result:** PASS with 2 existing warnings
-- `@next/next/no-page-custom-font` in `app/layout.tsx`
-- `@next/next/no-img-element` in `components/verification-uploader.tsx`
+**Result:** PASS  
+0 errors, 0 warnings.
 
 ### `npm run verify:legal`
 **Result:** PASS  
@@ -59,11 +58,11 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_build_placeholder
 NEXT_PUBLIC_SITE_URL=https://mortapp.org
 ```
 
-`VERCEL_ENV` was unset, matching GitHub Actions. Preview isolation is enforced when `VERCEL_ENV` is `preview` or `development`.
+The production build set `VERCEL_ENV=production` because an unset environment now refuses the production Supabase origin. Preview isolation is enforced when `VERCEL_ENV` is `preview`, `development`, or unset.
 
 ### `npm run test:routes`
 **Result:** PASS  
-Signed-out `/app`, `/app/teen/jobs`, `/app/teen/reviews`, `/app/adult`, `/app/guardian`, `/app/guardian/payments`, `/app/admin`, `/app/payments`, `/app/support`, and `/app/safety` returned 307 to login. Security headers and production CSP origin were present. Retired project origin was absent. `/safety` returned 200. `/sitemap.xml` listed `/safety` and omitted `/app`. `/robots.txt` disallowed `/app`. Unknown paths returned 404.
+Signed-out `/app`, `/app/teen/jobs`, `/app/teen/reviews`, `/app/adult`, `/app/business`, `/app/business/post-job`, `/app/guardian`, `/app/guardian/payments`, `/app/admin`, `/app/payments`, `/app/support`, and `/app/safety` returned 307 to login. Security headers and production CSP origin were present. Retired project origin was absent. `/safety` returned 200. `/sitemap.xml` listed `/safety` and omitted `/app`. `/robots.txt` disallowed `/app`. Unknown paths returned 404.
 
 ### `node scripts/account-deletion-public-smoke.mjs`
 **Result:** PASS  
@@ -73,7 +72,7 @@ Public deletion and existing navigation smoke checks passed.
 
 | Suite | PASS | FAIL | BLOCKED | SKIPPED |
 |---|---|---|---|---|
-| `test:production-config` | 102 | 0 | 0 | 0 |
+| `test:production-config` | 114 | 0 | 0 | 0 |
 | typecheck | 1 | 0 | 0 | 0 |
 | lint | 1 | 0 | 0 | 0 |
 | verify:legal | 1 | 0 | 0 | 0 |
@@ -85,7 +84,7 @@ Public deletion and existing navigation smoke checks passed.
 | Authenticated preview QA | 0 | 0 | 1 | 0 |
 
 ## Browser checks
-Headless browser verification covered homepage, login, signed-out `/app` redirect, `/safety`, `/legal/terms`, theme toggle, 404 recovery, and `/reset-password`. Homepage rendered the near-black `#0B0C0E` theme and `#00FF88` logo accent. Authenticated dashboard flows were not exercised because no authorized role test accounts or QA Supabase project were available.
+Headless Chrome verification covered homepage, login, signup, reset password, update password, and signed-out redirects for `/app/onboarding?next=%2Fapp%2Fteen%2Fjobs`, `/app/admin`, `/app/teen/jobs`, `/app/adult`, and `/app/business`. Those pages rendered the near-black theme, green primary buttons, and the teen school-email notice on login and signup. Authenticated admin, onboarding, teen, adult, and business dashboards were not opened because no authorized role test accounts or QA Supabase project were available.
 
 ## Not verified
 - Vercel Preview/Production environment variable scopes

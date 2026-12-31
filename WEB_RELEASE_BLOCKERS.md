@@ -1,9 +1,9 @@
 # MORT Web Release Blockers
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-31  
 **Branch:** `cursor/mort-web-dashboards-qa-bc4e`  
-**Pass:** 2 — Total Project Completion  
-**Implementation commit:** `e39da67ee38f4b5db80e5313e4a0e1e2a1d895b4`  
+**Pass:** Founder UI consistency and teen school-email policy  
+**Implementation commit:** recorded after this verification commit  
 **Decision:** Not ready for production release or merge without owner review.
 
 This branch is a pull request only. It was not merged and was not deployed to production.
@@ -37,15 +37,18 @@ This branch is a pull request only. It was not merged and was not deployed to pr
    Preview runtime clients refuse `jxbnrkasktbhtiujkhay` and `rakjydmgwwgtdislanbt`. The owner must configure a separate QA Supabase URL and publishable key for Preview.
 
 2. **Authenticated role isolation is not live-tested.**  
-   Server layouts, page gates, and proxy checks are in place, but teen/adult/guardian/staff sessions were not exercised against a QA or production database.
+   Server layouts, page gates, and proxy checks are in place, but teen/adult/guardian/staff sessions were not exercised against a QA or production database. Signed-in screenshots of `/app/admin`, onboarding, teen, adult, and business dashboards remain blocked on QA credentials.
 
-3. **Staff/support/payment/incident RPC and table availability is not live-confirmed.**  
+3. **A minor with a personal email cannot be stored as an adult.**  
+   The website blocks teen access and shows the adult-transfer notice. Production onboarding still requires an approved school email for ages 13–17 and rejects an adult role under 18. Completing that transfer in the database needs a backend change.
+
+4. **Staff/support/payment/incident RPC and table availability is not live-confirmed.**  
    The website now calls the documented RPCs and fails closed on error. Production catalog confirmation and staff-role grants still need backend-owner verification. Support tables remain unqueried. Incident and audit views fail closed if those tables are not readable.
 
-4. **Legal conflicts remain unresolved.**  
+5. **Legal conflicts remain unresolved.**  
    `mortapp.org` Terms and `legal.mortapp.org` Terms differ on geography, guardian consent, payments, arbitration, and contact points. `LEGAL_READINESS_REGISTER.md` is `draft_attorney_review` only.
 
-5. **Owner approval is required before production.**  
+6. **Owner approval is required before production.**  
    Do not merge to `main`, promote a deployment, or change production environment variables or domains without explicit authorization.
 
 ## Rollback / deployment notes

@@ -22,7 +22,12 @@ export async function GET(request: NextRequest) {
     if (!error) {
       const { data: { user } } = await supabase.auth.getUser()
       if (user) await ensureProfile(supabase, user, null)
-      const destination = new URL(rewriteNextForEmail(next, user?.email), requestUrl.origin)
+      const destination = new URL(
+        user && isPersonalEmail(user.email) && isTeenPath(next)
+          ? '/app/onboarding?next=%2Fapp%2Fadult'
+          : rewriteNextForEmail(next, user?.email),
+        requestUrl.origin,
+      )
       if (user && isPersonalEmail(user.email)) {
         if (isTeenPath(next)) {
           destination.searchParams.set('transferred', 'personal_email')

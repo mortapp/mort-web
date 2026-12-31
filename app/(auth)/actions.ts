@@ -183,7 +183,7 @@ export async function login(formData: FormData) {
   revalidatePath('/', 'layout')
   const effectiveNext = rewriteNextForEmail(next, email)
   if (isPersonalEmail(email) && isTeenPath(next)) {
-    redirect(`/app/adult?transferred=personal_email&message=${encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE)}`)
+    redirect(`/app/onboarding?next=${encodeURIComponent('/app/adult')}&transferred=personal_email&message=${encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE)}`)
   }
   redirect(effectiveNext)
 }

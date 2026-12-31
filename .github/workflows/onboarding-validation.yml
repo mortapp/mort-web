@@ -72,11 +72,15 @@ jobs:
       - name: Build Next.js production bundle
         run: npm run build
         env:
+          VERCEL_ENV: production
+          NEXT_PUBLIC_VERCEL_ENV: production
           NEXT_PUBLIC_SUPABASE_URL: https://jxbnrkasktbhtiujkhay.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_build_placeholder
           NEXT_PUBLIC_SITE_URL: https://mortapp.org
       - name: Check the public deletion route without using production credentials
         env:
+          VERCEL_ENV: production
+          NEXT_PUBLIC_VERCEL_ENV: production
           NEXT_PUBLIC_SUPABASE_URL: https://jxbnrkasktbhtiujkhay.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_build_placeholder
         run: node scripts/account-deletion-public-smoke.mjs

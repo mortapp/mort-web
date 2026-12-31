@@ -53,6 +53,7 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
       {/* Search */}
       <div className="card" style={{marginBottom:24}}>
         <form style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'flex-end'}}>
+          {category && <input type="hidden" name="category" value={category} />}
           <label style={{flex:1,minWidth:200}}>
             Search jobs
             <input name="q" placeholder="Dog walking, tutoring, lawn..." defaultValue={q||''} />

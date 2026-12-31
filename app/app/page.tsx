@@ -14,7 +14,7 @@ export default async function Dashboard() {
   if (profile?.role === 'admin') redirect('/app/admin')
   if (profile?.role === 'adult') redirect('/app/adult')
   if (profile?.role === 'teen' && isPersonalEmail(user?.email)) {
-    redirect('/app/adult?transferred=personal_email&message=' + encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE))
+    redirect('/app/onboarding?next=' + encodeURIComponent('/app/adult') + '&transferred=personal_email&message=' + encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE))
   }
   if (profile?.role === 'guardian') redirect('/app/guardian')
   if (profile?.role !== 'teen') redirect(dashboardHomeForRole(profile?.role))

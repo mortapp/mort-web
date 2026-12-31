@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { requireAuthenticatedUser, requireUser } from '@/lib/auth'
+import { calculateAgeFromDateOfBirth } from '@/lib/age'
 import { isPersonalEmail, PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE } from '@/lib/school-email.mjs'
 
 function val(fd: FormData, key: string) {
@@ -60,6 +61,12 @@ export async function saveOnboardingAccount(formData: FormData) {
 
   const personalEmail = isPersonalEmail(user?.email)
   const dob = val(formData, 'dob') || ''
+  const age = calculateAgeFromDateOfBirth(dob)
+  // Production derives teen vs adult from date of birth. A personal email
+  // cannot hold a teen account, and an under-18 date of birth cannot become adult.
+  if (personalEmail && age !== null && age < 18) {
+    redirect('/app/onboarding?transferred=personal_email&message=' + encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE))
+  }
   const submittedRole = val(formData, 'role')
   const requestedAdultType = val(formData, 'adult_account_type') === 'business' ? 'business' : 'individual'
   const businessName = requestedAdultType === 'business' ? (val(formData, 'business_name') || null) : null
@@ -136,6 +143,9 @@ export async function completeOnboarding(formData: FormData) {
   const { supabase, user, profile } = await requireAuthenticatedUser()
   if (profile?.role === 'admin') redirect('/app/admin')
   if (profile?.onboarding_completed_at) redirect('/app/onboarding?message=Your setup is already complete.')
+  if (profile?.role === 'teen' && isPersonalEmail(user?.email)) {
+    redirect('/app/onboarding?transferred=personal_email&message=' + encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE))
+  }
 
   const { data: legal, error: legalError } = await supabase.rpc('get_my_legal_requirements')
   if (legalError || legal?.ok !== true) {

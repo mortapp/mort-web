@@ -118,6 +118,13 @@ export async function GET(request: NextRequest) {
           if (transferredToAdult) onboardingUrl.searchParams.set('transferred', 'personal_email')
           return callbackRedirect(request, `${onboardingUrl.pathname}${onboardingUrl.search}`)
         }
+        if (transferredToAdult && profile?.role !== 'adult') {
+          const onboardingUrl = new URL('/app/onboarding', requestUrl.origin)
+          onboardingUrl.searchParams.set('next', '/app/adult')
+          onboardingUrl.searchParams.set('transferred', 'personal_email')
+          onboardingUrl.searchParams.set('message', PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE)
+          return callbackRedirect(request, `${onboardingUrl.pathname}${onboardingUrl.search}`)
+        }
         if (transferredToAdult) {
           const adultUrl = new URL('/app/adult', requestUrl.origin)
           adultUrl.searchParams.set('transferred', 'personal_email')

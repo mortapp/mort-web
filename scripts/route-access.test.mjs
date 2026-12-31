@@ -27,6 +27,9 @@ test('role path gates deny cross-role dashboard URLs', () => {
   assert.equal(roleMayAccessPath('teen', '/app/guardian/payments'), false)
   assert.equal(roleMayAccessPath('guardian', '/app/guardian/payments'), true)
   assert.equal(roleMayAccessPath('adult', '/app/admin'), false)
+  assert.deepEqual(requiredRolesForPath('/app/business/post-job'), ['adult', 'admin'])
+  assert.equal(roleMayAccessPath('teen', '/app/business'), false)
+  assert.equal(roleMayAccessPath('adult', '/app/business/jobs'), true)
 })
 
 test('signed-out app proxy redirects and auth callbacks stay same-origin', () => {

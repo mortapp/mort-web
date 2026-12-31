@@ -2,10 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
+  isBusinessPath,
   isPersonalEmail,
   isSchoolEmail,
   isTeenPath,
   PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE,
+  personalEmailTransferPath,
   resolveEmailRolePolicy,
   rewriteNextForEmail,
 } from '../lib/school-email.mjs'
@@ -35,7 +37,18 @@ test('school-email classifier rejects personal/consumer and non-school domains',
     'teen@yahoo.com',
     'teen@outlook.com',
     'teen@hotmail.com',
+    'teen@live.com',
+    'teen@msn.com',
+    'teen@aol.com',
+    'teen@me.com',
+    'teen@mac.com',
     'teen@proton.me',
+    'teen@protonmail.com',
+    'teen@pm.me',
+    'teen@mail.com',
+    'teen@zoho.com',
+    'teen@yandex.com',
+    'teen@gmx.com',
     'teen@agentmail.to',
     'teen@example.com',
   ]) {
@@ -50,6 +63,21 @@ test('personal emails attempting teen paths or teen role are auto-transferred to
   assert.equal(isTeenPath('/app/teen/jobs'), true)
   assert.equal(isTeenPath('/app/teen'), true)
   assert.equal(isTeenPath('/app/adult'), false)
+  assert.equal(isBusinessPath('/app/business/post-job'), true)
+  assert.equal(
+    personalEmailTransferPath({ email: 'teen@gmail.com', profileRole: 'teen' }),
+    `/app/onboarding?next=${encodeURIComponent('/app/adult')}&transferred=personal_email&message=${encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE)}`,
+  )
+  assert.equal(
+    personalEmailTransferPath({
+      email: 'owner@gmail.com',
+      profileRole: 'adult',
+      onboardingCompleted: true,
+      accountStatus: 'active',
+    }),
+    `/app/adult?transferred=personal_email&message=${encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE)}`,
+  )
+  assert.equal(personalEmailTransferPath({ email: 'student@school.edu', profileRole: 'teen' }), null)
 
   assert.equal(rewriteNextForEmail('/app/teen/jobs', 'teen@gmail.com'), '/app/adult')
   assert.equal(rewriteNextForEmail('/app/teen/jobs', 'teen@icloud.com'), '/app/adult')
@@ -104,6 +132,8 @@ test('server-side proxy, auth guards, callbacks, onboarding, and actions enforce
   const onboardingPage = read('../app/app/onboarding/page.tsx')
   const onboardingForm = read('../components/onboarding-form.tsx')
   const adultPage = read('../app/app/adult/page.tsx')
+  const businessAlias = read('../app/app/business/[[...path]]/page.tsx')
+  const routeAccess = read('../lib/route-access.mjs')
 
   assert.match(proxy, /isPersonalEmail/)
   assert.match(proxy, /isTeenPath/)
@@ -117,6 +147,10 @@ test('server-side proxy, auth guards, callbacks, onboarding, and actions enforce
   assert.match(onboardingPage, /transferred=personal_email/)
   assert.match(onboardingForm, /isPersonalEmail/)
   assert.match(adultPage, /PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE/)
+  assert.match(proxy, /personalEmailTransferPath/)
+  assert.match(businessAlias, /\/app\/adult/)
+  assert.match(routeAccess, /\/app\/business/)
+  assert.match(appActions, /age < 18/)
 })
 
 test('admin workspace uses dark-premium MORT theme tokens instead of white editorial overrides', () => {

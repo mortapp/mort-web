@@ -99,7 +99,7 @@ export async function requireUser() {
 export async function requireRole(roles: Role[]) {
   const ctx = await requireUser()
   if (roles.includes('teen') && !roles.includes('adult') && ctx.profile?.role !== 'admin' && isPersonalEmail(ctx.user?.email)) {
-    redirect('/app/adult?transferred=personal_email&message=' + encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE))
+    redirect('/app/onboarding?next=' + encodeURIComponent('/app/adult') + '&transferred=personal_email&message=' + encodeURIComponent(PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE))
   }
   if (!ctx.profile?.role || !roles.includes(ctx.profile.role)) {
     redirect('/app/onboarding?message=Complete account setup first')

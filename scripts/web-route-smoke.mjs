@@ -8,6 +8,8 @@ const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'star
   stdio: 'inherit',
   env: {
     ...process.env,
+    VERCEL_ENV: process.env.VERCEL_ENV || 'production',
+    NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV || 'production',
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://jxbnrkasktbhtiujkhay.supabase.co',
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ci_build_placeholder',
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:' + port,
@@ -30,7 +32,7 @@ async function waitForServer() {
 try {
   await waitForServer()
 
-  for (const path of ['/app', '/app/teen/jobs', '/app/teen/reviews', '/app/adult', '/app/guardian', '/app/guardian/payments', '/app/admin', '/app/payments', '/app/support', '/app/safety']) {
+  for (const path of ['/app', '/app/teen/jobs', '/app/teen/reviews', '/app/adult', '/app/business', '/app/business/post-job', '/app/guardian', '/app/guardian/payments', '/app/admin', '/app/payments', '/app/support', '/app/safety']) {
     const response = await fetch(base + path, { redirect: 'manual' })
     assert.equal(response.status, 307, path + ' signed-out request must redirect')
     const location = response.headers.get('location') || ''

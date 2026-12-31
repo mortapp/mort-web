@@ -3,9 +3,10 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getSupabaseOrigin } from '@/lib/supabase/csp-origin.mjs'
 import { dashboardHomeForRole, isAppPath, requiredRolesForPath } from '@/lib/route-access.mjs'
 import {
+  isBusinessPath,
   isPersonalEmail,
   isTeenPath,
-  PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE,
+  personalEmailTransferPath,
   rewriteNextForEmail,
 } from '@/lib/school-email.mjs'
 
@@ -76,13 +77,22 @@ export async function updateSession(request: NextRequest, originalAppPath?: stri
       }
     }
 
-    if (isTeenPath(pathname)) {
-      const redirectUrl = request.nextUrl.clone()
-      redirectUrl.pathname = '/app/adult'
-      redirectUrl.search = ''
-      redirectUrl.searchParams.set('transferred', 'personal_email')
-      redirectUrl.searchParams.set('message', PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE)
-      return NextResponse.redirect(redirectUrl)
+    if (isTeenPath(pathname) || isBusinessPath(pathname)) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role, account_status, onboarding_completed_at')
+        .eq('id', user.id)
+        .maybeSingle()
+      const adultBusinessAlias = isBusinessPath(pathname) && (profile?.role === 'adult' || profile?.role === 'admin')
+      if (!adultBusinessAlias) {
+        const destination = personalEmailTransferPath({
+          email: user.email,
+          profileRole: profile?.role,
+          onboardingCompleted: Boolean(profile?.onboarding_completed_at),
+          accountStatus: profile?.account_status,
+        })
+        if (destination) return NextResponse.redirect(new URL(destination, request.nextUrl.origin))
+      }
     }
   }
 

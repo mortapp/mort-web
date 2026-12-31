@@ -11,6 +11,9 @@ import {
 import { MortSocialLinks } from '@/components/mort-social-links'
 import { SubmitButton } from '@/components/submit-button'
 import { calculateAgeFromDateOfBirth } from '@/lib/age'
+import { PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE } from '@/lib/school-email.mjs'
+
+const PERSONAL_EMAIL_NOTICE = PERSONAL_EMAIL_ADULT_TRANSFER_NOTICE
 
 type Requirement = {
   document_key: string
@@ -80,7 +83,8 @@ export function OnboardingForm({
   const [dateOfBirth, setDateOfBirth] = useState(profile?.date_of_birth || '')
   const [adultAccountType, setAdultAccountType] = useState(profile?.adult_account_type === 'business' ? 'business' : 'individual')
   const calculatedAge = calculateAgeFromDateOfBirth(dateOfBirth)
-  const adultByDob = isPersonalEmail || (calculatedAge !== null && calculatedAge >= 18)
+  const adultByDob = calculatedAge !== null && calculatedAge >= 18
+  const personalMinor = isPersonalEmail && calculatedAge !== null && calculatedAge < 18
   const currentStep = stepOrder.includes(step) ? step : 'account'
   const currentStepIndex = stepOrder.indexOf(currentStep)
   const currentStepNumber = currentStepIndex + 1
@@ -188,18 +192,22 @@ export function OnboardingForm({
                   </label>
                 </>
               )}
-              {!adultByDob && (
+              {!adultByDob && !personalMinor && calculatedAge !== null && (
                 <label>General area for teen matching (ZIP or city)
                   <input name="approximate_area" defaultValue={profile?.approximate_area || ''} maxLength={80} required />
                 </label>
               )}
             </div>
             {isPersonalEmail && userEmail && (
-              <p className="field-hint">Signed in with personal email ({userEmail}). Teen accounts require a school email, so this account is configured as an Adult / Business account.</p>
+              <p className="field-hint">
+                {personalMinor
+                  ? PERSONAL_EMAIL_NOTICE
+                  : `Signed in with personal email (${userEmail}). Teen accounts require a school email, so this account is configured as an Adult / Business account.`}
+              </p>
             )}
             <p className="muted">Teen accounts use a general area only and require a school email. Do not enter a street address or exact location. Guardian Mode is optional and does not automatically share teen account data.</p>
           </div>
-          <SubmitButton size="lg" pendingLabel="Saving account…">Save account and continue</SubmitButton>
+          {!personalMinor && <SubmitButton size="lg" pendingLabel="Saving account…">Save account and continue</SubmitButton>}
         </form>
       )}
 
