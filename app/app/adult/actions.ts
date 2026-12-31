@@ -112,6 +112,7 @@ export async function setApplicationStatus(formData: FormData) {
 function jobActionForStatus(status: string | null) {
   if (status === 'paused') return 'pause'
   if (status === 'open') return 'resume'
+  if (status === 'cancelled') return 'cancel'
   return null
 }
 

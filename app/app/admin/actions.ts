@@ -62,6 +62,24 @@ export async function reviewVerificationCase(formData: FormData) {
   redirect('/app/admin?message=' + encodeURIComponent(VERIFICATION_OUTCOMES[status]))
 }
 
+export async function reviewJobSafety(formData: FormData) {
+  const { supabase } = await requireRole(['admin'])
+  const jobId = v(formData, 'job_id') || ''
+  const decision = v(formData, 'decision') || ''
+  const reason = v(formData, 'reason')
+  if (!/^[0-9a-f-]{36}$/i.test(jobId)) fail('Missing job.')
+  if (decision !== 'approve' && decision !== 'reject') fail('Choose approve or reject.')
+  if (decision === 'reject' && (!reason || reason.length < 3)) fail('Enter a rejection reason.')
+
+  const { error } = await supabase.rpc('mort_review_job', {
+    p_job_id: jobId,
+    p_approve: decision === 'approve',
+    p_reason: reason || null,
+  })
+  if (error) fail(`Job review failed: ${error.message}`)
+  redirect(`/app/admin?message=${encodeURIComponent(decision === 'approve' ? 'Job approved for the marketplace.' : 'Job rejected.')}`)
+}
+
 export async function updateReportStatus(formData: FormData) {
   const { supabase } = await requireRole(['admin'])
   const parsed = validateReportStatusUpdate({

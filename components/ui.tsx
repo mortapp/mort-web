@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Fragment } from 'react'
+import { jobCategoryLabel } from '@/lib/categories'
 
 // Calibrated Liquid Glass: shared visual primitives favor clear labels and honest states over decorative but misleading copy.
 
@@ -260,7 +261,7 @@ export function CategoryPill({ category }: { category?: string | null }) {
   const key = category.toLowerCase()
   const color = categoryColors[key] || 'muted'
   const icon = categoryIcons[key] || '⚡'
-  return <span className={`pill ${color}`}>{icon} {category}</span>
+  return <span className={`pill ${color}`}>{icon} {jobCategoryLabel(category)}</span>
 }
 
 // =====================================================================
@@ -322,7 +323,7 @@ export function JobCard({ title, category, city, state, locationText, descriptio
           <span className="job-card-pay">{payLabel || 'Pay TBD'}</span>
         </div>
         <div className="job-card-meta">
-          {category ? `${category} · ` : ''}{[city, state].filter(Boolean).join(', ')}{locationText ? ` · ${locationText}` : ''}
+          {category ? `${jobCategoryLabel(category)} · ` : ''}{[city, state].filter(Boolean).join(', ')}{locationText ? ` · ${locationText}` : ''}
         </div>
         {description && <p className="job-card-desc">{description}</p>}
         <div className="job-card-badges">

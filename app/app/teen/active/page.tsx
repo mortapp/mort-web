@@ -3,17 +3,15 @@ import { PageHeaderWithActions, Status, EmptyState, CategoryPill } from '@/compo
 import { ProofUpload } from '@/components/proof-upload'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { Toast } from '@/components/toast'
+import { listMyJobApplications } from '@/lib/my-applications'
 export const dynamic = 'force-dynamic'
 
 export default async function Active({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const sp = await searchParams
-  const { supabase, user } = await requireRole(['teen'])
-  const { data: apps, error: appsError } = await supabase
-    .from('job_applications')
-    .select('*, jobs(*)')
-    .eq('applicant_id', user.id)
-    .eq('status', 'accepted')
-    .order('updated_at', { ascending: false })
+  const { supabase } = await requireRole(['teen'])
+  const listed = await listMyJobApplications(supabase)
+  const appsError = listed.error
+  const apps = listed.applications.filter((application) => application.status === 'accepted')
 
   const appIds = (apps || []).map((a: any) => a.id)
   const { data: proofRows } = appIds.length
@@ -63,7 +61,7 @@ export default async function Active({ searchParams }: { searchParams?: Promise<
         <EmptyState icon="⚙️" title="No active jobs" text="Accepted jobs show here so you can check in and upload proof." href="/app/teen/jobs" action="Browse jobs" />
       ) : appsError ? null : (
         <div className="grid two" style={{ alignItems: 'start' }}>
-          {(apps || []).map((a: any) => (
+          {apps.map((a: any) => (
             <div className="card" key={a.id}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                 <div>

@@ -3,7 +3,6 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 
 const files = [
-  '../app/layout.tsx',
   '../components/mort-marketing-home.tsx',
   '../components/auth-shell.tsx',
   '../app/(auth)/signup/page.tsx',

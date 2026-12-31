@@ -57,6 +57,7 @@ export default async function NotificationsPage() {
       .from('guardian_links')
       .select('teen_user_id, status, updated_at')
       .eq('guardian_user_id', user.id)
+      .eq('status', 'active')
     const teenIds = (connections || []).map((row: any) => row.teen_user_id)
     if (teenIds.length) {
       const { data: pings } = await supabase

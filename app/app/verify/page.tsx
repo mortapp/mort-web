@@ -1,6 +1,7 @@
 import { requireUser } from '@/lib/auth'
 import { PageHeaderWithActions, Status } from '@/components/ui'
 import { acceptGuardianInvite, createGuardianInvite, uploadVerificationEvidence } from './actions'
+import { unlinkGuardian } from '../guardian/actions'
 import { Toast } from '@/components/toast'
 import { SubmitButton } from '@/components/submit-button'
 import { VerificationUploader } from '@/components/verification-uploader'
@@ -10,10 +11,18 @@ export const dynamic = 'force-dynamic'
 export default async function Verify({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const { supabase, user, profile } = await requireUser()
   const sp = await searchParams
-  const [{ data: verification, error: verificationError }, { data: cases, error: casesError }] = await Promise.all([
+  const [{ data: verification, error: verificationError }, casesV2, guardianLinksResult] = await Promise.all([
     supabase.rpc('get_my_verification_requirements_v1'),
     supabase.rpc('list_my_verification_cases_v2'),
+    profile?.role === 'teen'
+      ? supabase.from('guardian_links').select('id, status').eq('teen_user_id', user.id).eq('status', 'active')
+      : Promise.resolve({ data: [] as { id: string; status: string }[], error: null }),
   ])
+  const missingV2 = casesV2.error?.code === 'PGRST202' || /could not find the function public\.list_my_verification_cases_v2/i.test(casesV2.error?.message || '')
+  const { data: cases, error: casesError } = missingV2
+    ? await supabase.rpc('list_my_verification_cases_v1')
+    : casesV2
+  const guardianLinks = guardianLinksResult.data
 
   const isTeen = profile?.role === 'teen'
   const evidenceType = isTeen ? 'school_id' : 'identity'
@@ -69,6 +78,23 @@ export default async function Verify({ searchParams }: { searchParams?: Promise<
             <SubmitButton pendingLabel="Creating…">Create invite code</SubmitButton>
           </form>
         </div>
+
+        {profile?.role === 'teen' && (
+          <div className="card">
+            <h3>Connected guardians</h3>
+            {!guardianLinks?.length ? (
+              <p className="muted" style={{ marginTop: 8, fontSize: 13 }}>No active guardian connection. Guardian Mode is optional.</p>
+            ) : (
+              guardianLinks.map((link) => (
+                <form key={link.id} style={{ marginTop: 12 }}>
+                  <input type="hidden" name="link_id" value={link.id} />
+                  <p style={{ fontSize: 13 }}>An active guardian connection is in place. Either person can end it.</p>
+                  <SubmitButton formAction={unlinkGuardian} variant="ghost" size="sm" pendingLabel="Unlinking…">Unlink guardian</SubmitButton>
+                </form>
+              ))
+            )}
+          </div>
+        )}
 
         <form action={acceptGuardianInvite} className="card form">
           <div className="card-icon-tile blue">🔗</div>

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { requireUser } from '@/lib/auth'
 import { PageHeaderWithActions, Status, XPBar, BadgeRow } from '@/components/ui'
 import { Toast } from '@/components/toast'
@@ -56,7 +57,7 @@ export default async function Profile({ searchParams }: { searchParams?: Promise
   return (
     <>
       <PageHeaderWithActions
-        title="Profile"
+        title="Account settings"
         eyebrow="Your account"
         description={user.email || ''}
       >
@@ -69,7 +70,7 @@ export default async function Profile({ searchParams }: { searchParams?: Promise
         {/* Edit form */}
         <div className="card form">
           <h3 style={{marginBottom:20}}>Profile details</h3>
-          <div className="warning-box" role="status" style={{ marginBottom: 16 }}>Profile editing is temporarily unavailable because production does not expose a profile-update RPC. Your current details are shown read-only.</div>
+          <div className="warning-box" role="status" style={{ marginBottom: 16 }}>Profile editing is temporarily unavailable. Your current details are shown read-only.</div>
           <div className="grid two">
             <label>
               Display name
@@ -98,6 +99,12 @@ export default async function Profile({ searchParams }: { searchParams?: Promise
             </label>
           </div>
           <button type="button" className="btn" disabled>Profile editing unavailable</button>
+          <div className="row-actions" style={{ marginTop: 16 }}>
+            <Link href="/reset-password" className="btn ghost sm">Reset password</Link>
+            <Link href="/app/verify" className="btn ghost sm">Verification</Link>
+            <Link href="/app/notifications" className="btn ghost sm">Notifications</Link>
+            <Link href="/account-deletion" className="btn ghost sm">Delete account</Link>
+          </div>
         </div>
 
         {/* Stats & badges */}

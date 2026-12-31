@@ -2,6 +2,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/auth'
+import { listMyJobApplications } from '@/lib/my-applications'
 
 function v(fd: FormData, k: string) { const x = fd.get(k); return x == null ? null : String(x).trim() }
 function redirectError(path: string, message: string): never {
@@ -22,12 +23,9 @@ export async function startThreadFromApplication(formData: FormData) {
     .maybeSingle()
   if (assignmentError) redirectError('/app/messages', 'Could not load the accepted job assignment.')
 
-  const { data: application, error: applicationError } = await supabase
-    .from('job_applications')
-    .select('id, applicant_id, job_id, status, jobs!inner(poster_id, title)')
-    .eq('id', application_id)
-    .maybeSingle()
-  if (applicationError) redirectError('/app/messages', 'Could not load the application. Refresh and try again.')
+  const listed = await listMyJobApplications(supabase)
+  if (listed.error) redirectError('/app/messages', 'Could not load the application. Refresh and try again.')
+  const application = listed.applications.find((item) => item.id === application_id)
   if (!application) redirectError('/app/messages', 'Application not found.')
 
   const adultId = (application as any).jobs?.poster_id

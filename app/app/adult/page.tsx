@@ -17,7 +17,7 @@ export default async function Adult({ searchParams }: { searchParams?: Promise<R
   ] = await Promise.all([
     Promise.resolve({ count: jobIdList.length }),
     jobIdList.length
-      ? supabase.from('job_applications').select('id', { count: 'exact', head: true }).in('job_id', jobIdList).in('status', ['submitted','shortlisted'])
+      ? supabase.rpc('get_my_job_applications').then(({ data }) => ({ count: ((data?.items || []) as { status: string }[]).filter((item) => ['submitted','shortlisted'].includes(item.status)).length }))
       : Promise.resolve({ count: 0 }),
   ])
 

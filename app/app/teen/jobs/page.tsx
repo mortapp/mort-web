@@ -3,7 +3,8 @@ import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, EmptyState, JobCard, CategoryTile } from '@/components/ui'
 import { normalizeJobCategory, jobCategoryLabel, JOB_CATEGORIES } from '@/lib/categories'
-import { jobSearchFilter, sanitizeJobSearch } from '@/lib/search.mjs'
+import { listTeenOpenJobs } from '@/lib/teen-job-feed'
+import { sanitizeJobSearch } from '@/lib/search.mjs'
 export const dynamic = 'force-dynamic'
 
 const FEATURED_CATEGORIES = JOB_CATEGORIES.map((c) => c.value)
@@ -14,25 +15,22 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
   const rawCategory = sp?.category
   const category = normalizeJobCategory(rawCategory)
   const q = sanitizeJobSearch(sp?.q || '')
-  const searchFilter = jobSearchFilter(q)
 
   // Guardian pause state lives on the profile (guardian_paused), maintained by
   // the guarded mort_set_guardian_pause_v1 RPC.
   const { data: myProfile } = await supabase.from('profiles').select('guardian_paused').eq('id', user.id).maybeSingle()
   const isPaused = !!myProfile?.guardian_paused
 
-  // Live counts per category so the tiles aren't guessing.
-  const { data: openJobsForCounts } = await supabase.from('jobs').select('category').eq('status', 'open')
+  // Teen discovery uses the sanctioned marketplace feed. Direct jobs reads are
+  // hidden from teens by profile RLS, even when the job is open and approved.
+  const feed = await listTeenOpenJobs(supabase, { keyword: q, category, limit: 50 })
+  const jobs = feed.jobs
+  const error = feed.error
   const counts: Record<string, number> = {}
-  for (const j of openJobsForCounts || []) {
+  for (const j of jobs) {
     const key = (j.category || '').toLowerCase().trim()
     if (key) counts[key] = (counts[key] || 0) + 1
   }
-
-  let query = supabase.from('jobs').select('*').eq('status','open').order('created_at',{ascending:false}).limit(60)
-  if (category) query = query.eq('category', category)
-  if (searchFilter) query = query.or(searchFilter)
-  const { data: jobs, error } = await query
 
   return (
     <>
@@ -55,7 +53,6 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
       {/* Search */}
       <div className="card" style={{marginBottom:24}}>
         <form style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'flex-end'}}>
-          {category && <input type="hidden" name="category" value={category} />}
           <label style={{flex:1,minWidth:200}}>
             Search jobs
             <input name="q" placeholder="Dog walking, tutoring, lawn..." defaultValue={q||''} />
@@ -73,15 +70,16 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
             <CategoryTile
               key={c}
               category={c}
+              label={jobCategoryLabel(c)}
               count={counts[c] || 0}
               active={category === c}
-              href={`/app/teen/jobs?category=${encodeURIComponent(c)}${q ? `&q=${encodeURIComponent(q)}` : ''}`}
+              href={q ? `/app/teen/jobs?category=${encodeURIComponent(c)}&q=${encodeURIComponent(q)}` : `/app/teen/jobs?category=${encodeURIComponent(c)}`}
             />
           ))}
         </div>
       </div>
 
-      {error && <div className="error" style={{marginBottom:16}}>{error.message}</div>}
+      {error && <div className="error" style={{marginBottom:16}}>Open jobs could not be loaded. Refresh and try again.</div>}
 
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:16}}>
         <h4 style={{margin:0}}>{category ? jobCategoryLabel(category) : 'All open jobs'}</h4>

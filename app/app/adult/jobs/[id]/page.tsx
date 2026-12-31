@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, Status, CategoryPill } from '@/components/ui'
 import { completeJobAfterProof, reviewApplicationProof, setApplicationStatus } from '../../actions'
+import { listMyJobApplications } from '@/lib/my-applications'
 import { PROOF_BUCKET } from '@/lib/mort'
 import { SubmitButton } from '@/components/submit-button'
 import { Toast } from '@/components/toast'
@@ -15,7 +16,7 @@ export default async function AdultJobDetail({ params, searchParams }: { params:
 
   const [{ data: job, error: jobError }, { data: apps, error: appsError }] = await Promise.all([
     supabase.from('jobs').select('*').eq('id', id).maybeSingle(),
-    supabase.from('job_applications').select('*, profiles!job_applications_applicant_id_fkey(display_name, username, city, region)').eq('job_id', id).order('created_at', { ascending: false }),
+    listMyJobApplications(supabase).then((result) => ({ data: result.applications.filter((application) => application.job_id === id), error: result.error ? { message: result.error } : null })),
   ])
 
   if (jobError) return <div className="error" role="alert">Job could not be loaded. Refresh and try again. <Link href="/app/adult/jobs">Back to my jobs</Link></div>

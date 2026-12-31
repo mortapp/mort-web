@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth'
 import { PageHeaderWithActions, ApplicationCard, EmptyState } from '@/components/ui'
 import { setApplicationStatus } from '../actions'
 import { startThreadFromApplication } from '../../messages/actions'
+import { listMyJobApplications } from '@/lib/my-applications'
 import { Toast } from '@/components/toast'
 export const dynamic = 'force-dynamic'
 
@@ -12,12 +13,9 @@ export const dynamic = 'force-dynamic'
 export default async function AdultApplications({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const sp = await searchParams
   const { supabase, user, profile } = await requireRole(['adult','admin'])
-  let q = supabase
-    .from('job_applications')
-    .select('*, jobs!inner(*), profiles!job_applications_applicant_id_fkey(display_name, username)')
-    .order('created_at', { ascending: false })
-  if (profile?.role !== 'admin') q = q.eq('jobs.poster_id', user.id)
-  const { data: apps, error: appsError } = await q
+  const listed = await listMyJobApplications(supabase)
+  const apps = listed.applications.filter((application) => profile?.role === 'admin' || application.jobs?.poster_id === user.id)
+  const appsError = listed.error
 
   return (
     <>
