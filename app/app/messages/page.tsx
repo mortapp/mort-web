@@ -37,7 +37,13 @@ export default async function Messages({ searchParams }: { searchParams?: Promis
       </div>
 
       {!conversationsError && !mine.length ? (
-        <EmptyState icon="💬" title="No conversations yet" text="Threads open automatically once an application is accepted." />
+        <EmptyState
+          icon="💬"
+          title="No conversations yet"
+          text="Threads open automatically once an application is accepted."
+          href="/app"
+          action="Back to dashboard"
+        />
       ) : (
         <div className="grid two">
           {mine.map((t: any) => {

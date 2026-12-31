@@ -1,30 +1,54 @@
-// MORT — monochrome editorial site. Light is the default presentation; the
-// voyage atmosphere stays behind routes in dark mode (restrained inside /app).
-// Shared layout defaults stay aligned with production so /safety and /legal
-// keep the same first paint, metadata, and theme tokens.
+// MORT — professional marketplace site. Dark is the default presentation;
+// light remains a fully designed counterpart. Atmosphere stays restrained inside /app.
+import type { Metadata } from 'next'
+import { Plus_Jakarta_Sans, Schibsted_Grotesk } from 'next/font/google'
 import './globals.css'
 import './mort-2-theme.css'
 import { MortAtmosphere } from '@/components/mort-atmosphere'
 import { PetCompanion } from '@/components/pet-companion'
 
-const themeScript = "try{var t=localStorage.getItem('mort-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}"
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-plus-jakarta',
+})
 
-export const metadata = {
-  title: 'MORT — Earn nearby. Move smart.',
-  description: 'MORT is teen-safe local opportunity infrastructure: teens 13–17 find real nearby work, adults and businesses post legitimate local jobs, and guardians, moderation and admins keep it safe.',
-  icons: { icon: '/mort-mark.svg' }
+const schibsted = Schibsted_Grotesk({
+  subsets: ['latin'],
+  weight: ['400', '500', '700', '800'],
+  display: 'swap',
+  variable: '--font-schibsted',
+})
+
+const themeScript = "try{var t=localStorage.getItem('mort-theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'dark'}catch(e){document.documentElement.dataset.theme='dark'}"
+
+export const metadata: Metadata = {
+  metadataBase: new URL('https://mortapp.org'),
+  title: {
+    default: 'MORT — Local work marketplace',
+    template: '%s · MORT',
+  },
+  description: 'MORT is a local marketplace where eligible teens 13–17 can find nearby work and adults or businesses can post local jobs. Guardians can connect for oversight. MORT does not employ users or process payroll.',
+  icons: { icon: '/mort-mark.svg' },
+  openGraph: {
+    title: 'MORT — Local work marketplace',
+    description: 'Find nearby work or post a local job. Eligibility, verification, and available features vary by age, role, location, and account status.',
+    url: 'https://mortapp.org',
+    siteName: 'MORT',
+    type: 'website',
+  },
+  robots: { index: true, follow: true },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${plusJakarta.variable} ${schibsted.variable}`}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>
+      <body className={plusJakarta.className}>
+        <a className="skip-link" href="#main">Skip to content</a>
         <MortAtmosphere />
         {children}
         <PetCompanion />

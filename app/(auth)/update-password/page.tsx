@@ -5,6 +5,11 @@ import { AuthShell } from '@/components/auth-shell'
 import { Toast } from '@/components/toast'
 import { SubmitButton } from '@/components/submit-button'
 
+export const metadata = {
+  title: 'Update password',
+  robots: { index: false, follow: false },
+}
+
 export default async function UpdatePassword({ searchParams }: { searchParams?: Promise<Record<string, string>> }) {
   const sp = await searchParams
   return (

@@ -11,15 +11,16 @@ export const dynamic = 'force-dynamic'
 export default async function Applications({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const sp = await searchParams
   const { supabase } = await requireRole(['teen'])
-  const { applications: apps } = await listMyJobApplications(supabase)
+  const { applications: apps, error: appsError } = await listMyJobApplications(supabase)
 
   return (
     <>
       <PageHeaderWithActions title="My applications" eyebrow="Teen" description="Track where each application stands. Messaging opens once it's accepted." />
       <Toast message={sp?.message} />
-      {!apps?.length ? (
+      {appsError && <div className="warning-box" role="alert">Your applications could not be loaded. Refresh and try again.</div>}
+      {!appsError && !apps?.length ? (
         <EmptyState title="No applications" text="Apply to a job first." href="/app/teen/jobs" action="Find jobs" />
-      ) : (
+      ) : appsError ? null : (
         <div className="grid two">
           {apps.map((a: any) => {
             const canMessage = a.status === 'accepted'

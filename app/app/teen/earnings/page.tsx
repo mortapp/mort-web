@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic'
 export default async function Earnings() {
   const { supabase } = await requireRole(['teen'])
   const listed = await listMyJobApplications(supabase)
+  const appsError = listed.error
   const apps = listed.applications.filter((application) => application.status === 'accepted')
 
   const total = (apps||[]).filter((a: any) => a.jobs?.status === 'completed').reduce((s: number, a: any) => s + (a.jobs?.pay_amount_cents || 0), 0)
@@ -22,6 +23,7 @@ export default async function Earnings() {
         eyebrow="Cash / Cash App"
         description="This is a record ledger, not a payment processor. MORT tracks what you earned."
       />
+      {appsError && <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>Earnings records could not be loaded. Refresh and try again.</div>}
 
       <div className="stats" style={{marginBottom:24}}>
         <MetricCard icon="💰" label="Tracked earnings" value={<CountUp value={Math.round(total/100)} prefix="$" />} sub="potential pay" color="var(--primary)" />

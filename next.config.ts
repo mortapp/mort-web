@@ -1,12 +1,9 @@
 import type { NextConfig } from 'next'
 import { getCspSupabaseOrigin } from './lib/supabase/csp-origin.mjs'
 
-// This app makes network connections to the MORT Supabase project and to
-// Google Fonts (app/globals.css imports Plus Jakarta Sans from
-// fonts.googleapis.com, whose stylesheet points at fonts.gstatic.com) --
-// verified by grepping lib/, components/, and app/ for external URLs
-// before writing this policy. No CDN, no next/image remote domains, no
-// analytics, no other third-party embeds. script-src/style-src keep
+// This app makes network connections to the MORT Supabase project.
+// Fonts are self-hosted through next/font. No CDN, no next/image remote
+// domains, no analytics, no other third-party embeds. script-src/style-src keep
 // 'unsafe-inline' because Next's App Router hydration and RSC payload
 // scripts are not nonce-signed by this static header config; that is a
 // real, evidence-based limitation, not an oversight -- tightening further
@@ -18,14 +15,12 @@ const SUPABASE_ORIGIN = getCspSupabaseOrigin(
   process.env.VERCEL_ENV,
 )
 
-const GOOGLE_FONTS_STYLESHEET_ORIGIN = 'https://fonts.googleapis.com'
-const GOOGLE_FONTS_FILE_ORIGIN = 'https://fonts.gstatic.com'
 const contentSecurityPolicy = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
-  `style-src 'self' 'unsafe-inline' ${GOOGLE_FONTS_STYLESHEET_ORIGIN}`,
+  "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
-  `font-src 'self' data: ${GOOGLE_FONTS_FILE_ORIGIN}`,
+  "font-src 'self' data:",
   `connect-src 'self'${SUPABASE_ORIGIN ? ` ${SUPABASE_ORIGIN}` : ''}`,
   "object-src 'none'",
   "base-uri 'self'",

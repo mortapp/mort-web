@@ -12,7 +12,7 @@ export async function applyToJob(formData: FormData) {
   const { supabase } = await requireRole(['teen'])
   const job_id = v(formData,'job_id')
   const note = v(formData,'note')
-  if (!job_id) redirectTo('/app/teen/jobs', 'Missing job.')
+  if (!job_id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(job_id)) redirectTo('/app/teen/jobs', 'Missing job.')
 
   const { data, error } = await supabase.rpc('submit_job_application', {
     p_job_id: job_id,
@@ -29,7 +29,7 @@ export async function applyToJob(formData: FormData) {
 export async function saveJob(formData: FormData) {
   const { supabase } = await requireRole(['teen'])
   const job_id = v(formData,'job_id')
-  if (!job_id) redirectTo('/app/teen/jobs', 'Missing job.')
+  if (!job_id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(job_id)) redirectTo('/app/teen/jobs', 'Missing job.')
   // Production model: saved_jobs is a simple (user_id, job_id) table and
   // saving goes through the guarded RPC (idempotent).
   const { data, error } = await supabase.rpc('save_my_job_v1', { p_job_id: job_id })

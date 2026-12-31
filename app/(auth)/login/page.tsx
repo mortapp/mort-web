@@ -66,6 +66,9 @@ export default async function Login({ searchParams }: { searchParams?: Promise<R
         </label>
         <SubmitButton full size="lg" pendingLabel="Signing in…">Sign in</SubmitButton>
       </form>
+      <div className="auth-policy-note" role="note">
+        <strong>Teen accounts require a school email.</strong> Signing in with a personal email (such as Gmail or iCloud) automatically opens the Adult / Business account flow.
+      </div>
       <div className="auth-form-footer">
         <p><Link href="/reset-password">Forgot your password?</Link></p>
         <p>Don&apos;t have an account? <Link href={`/signup?next=${encodeURIComponent(next)}`}>Create one free</Link></p>

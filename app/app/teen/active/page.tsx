@@ -10,6 +10,7 @@ export default async function Active({ searchParams }: { searchParams?: Promise<
   const sp = await searchParams
   const { supabase } = await requireRole(['teen'])
   const listed = await listMyJobApplications(supabase)
+  const appsError = listed.error
   const apps = listed.applications.filter((application) => application.status === 'accepted')
 
   const appIds = (apps || []).map((a: any) => a.id)
@@ -48,6 +49,7 @@ export default async function Active({ searchParams }: { searchParams?: Promise<
       />
 
       <Toast message={sp?.message} />
+      {appsError && <div className="warning-box" role="alert" style={{ marginBottom: 16 }}>Active jobs could not be loaded. Refresh and try again.</div>}
       {storageIssue && (
         <div className="warning-box" style={{ marginBottom: 20 }}>
           <strong>⚠️ Proof storage isn&apos;t fully set up</strong>
@@ -55,9 +57,9 @@ export default async function Active({ searchParams }: { searchParams?: Promise<
         </div>
       )}
 
-      {!apps?.length ? (
+      {!appsError && !apps?.length ? (
         <EmptyState icon="⚙️" title="No active jobs" text="Accepted jobs show here so you can check in and upload proof." href="/app/teen/jobs" action="Browse jobs" />
-      ) : (
+      ) : appsError ? null : (
         <div className="grid two" style={{ alignItems: 'start' }}>
           {apps.map((a: any) => (
             <div className="card" key={a.id}>

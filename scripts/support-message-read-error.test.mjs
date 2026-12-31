@@ -12,6 +12,6 @@ test('support pages do not query the missing production support tables', () => {
     assert.doesNotMatch(source, /from\('support_ticket_messages'\)/)
   }
   assert.match(page, /support@mortapp\.org/)
-  assert.match(list, /Safety Center/)
+  assert.match(list, /support@mortapp\.org/)
   assert.match(admin, /No support-table query is attempted/)
 })

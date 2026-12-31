@@ -46,4 +46,4 @@ export function calculateAge(dob?: string | null): number | null {
   return age
 }
 
-export const SUPPORT_CATEGORIES = ['safety', 'payment issue', 'job problem', 'account/verification', 'bug', 'other'] as const
+export const SUPPORT_CATEGORIES = ['account_sign_in', 'verification', 'job_application', 'payment_compensation', 'report_block', 'privacy_deletion', 'other'] as const

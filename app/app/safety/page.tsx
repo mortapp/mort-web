@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { requireRole } from '@/lib/auth'
+import { requireUser } from '@/lib/auth'
 import { PageHeaderWithActions, Status } from '@/components/ui'
 import { safetyPing } from '../teen/actions'
 import { SubmitButton } from '@/components/submit-button'
@@ -9,11 +9,14 @@ export const dynamic = 'force-dynamic'
 
 export default async function Safety({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
   const sp = await searchParams
-  const { supabase, user } = await requireRole(['teen'])
-  const [{ data: pings, error: pingsError }, { data: checkinResult, error: checkinsError }] = await Promise.all([
-    supabase.from('safety_pings').select('*').eq('teen_id', user.id).order('created_at', {ascending:false}).limit(20),
-    supabase.rpc('get_my_active_job_checkins'),
-  ])
+  const { supabase, user, profile } = await requireUser()
+  const isTeen = profile?.role === 'teen'
+  const [{ data: pings, error: pingsError }, { data: checkinResult, error: checkinsError }] = isTeen
+    ? await Promise.all([
+      supabase.from('safety_pings').select('*').eq('teen_id', user.id).order('created_at', {ascending:false}).limit(20),
+      supabase.rpc('get_my_active_job_checkins'),
+    ])
+    : [{ data: [], error: null }, { data: [], error: null }]
   const checkins = Array.isArray(checkinResult) ? checkinResult : []
   const scheduledCheckins = checkins.filter((checkin: any) => checkin.status === 'scheduled' && checkin.checkin_id)
 
@@ -22,7 +25,7 @@ export default async function Safety({ searchParams }: { searchParams?: Promise<
       <PageHeaderWithActions
         title="Safety center"
         eyebrow="Check-ins + emergency"
-        description="Your safety tools. Use these during every job."
+        description={isTeen ? 'Your safety tools. Use these during every job.' : 'Report a safety issue, review guidance, and use emergency services first if anyone is in danger.'}
       />
 
       <Toast message={sp?.error || sp?.message} variant={sp?.error ? 'error' : 'default'} />
@@ -31,8 +34,26 @@ export default async function Safety({ searchParams }: { searchParams?: Promise<
         ⚠️ <strong>MORT is not a replacement for calling 911 or local emergency services.</strong> If you or someone else is in immediate danger, call emergency services first — then use MORT to alert your guardian and MORT admins.
       </div>
 
+      {!isTeen && (
+        <div className="grid two" style={{ marginBottom: 24 }}>
+          <div className="card">
+            <h3 style={{ marginBottom: 12 }}>Safety tools for this account</h3>
+            <p style={{ fontSize: 14 }}>Job check-ins and SOS pings are teen tools. Adults, guardians, and staff can still report issues, review Safety Center guidance, and contact emergency services.</p>
+            <div className="row-actions" style={{ marginTop: 16 }}>
+              <Link href="/app/reports/new" className="btn danger">Report a safety issue</Link>
+              {profile?.role === 'guardian' && <Link href="/app/guardian" className="btn">Guardian Mode</Link>}
+              {profile?.role === 'admin' && <Link href="/app/admin" className="btn">Staff queue</Link>}
+            </div>
+          </div>
+          <div className="card">
+            <h3 style={{ marginBottom: 12 }}>What to do first</h3>
+            <p style={{ fontSize: 14 }}>If anyone is in immediate danger, call 911 or local emergency services. Then file a MORT report so staff can review the account, job, or message.</p>
+          </div>
+        </div>
+      )}
+
       {/* Big SOS + Safe buttons */}
-      <div className="grid two" style={{marginBottom:24,gap:16}}>
+      {isTeen && <div className="grid two" style={{marginBottom:24,gap:16}}>
         <div className="sos-card">
           <div style={{fontSize:48,marginBottom:12}}>🚨</div>
           <h2 style={{fontSize:24,marginBottom:8,color:'var(--red)'}}>Need Help?</h2>
@@ -67,15 +88,15 @@ export default async function Safety({ searchParams }: { searchParams?: Promise<
             </div>
           ) : <p style={{fontSize:14}}>No scheduled job check-in is available right now.</p>}
         </div>
-      </div>
+      </div>}
 
-      <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 24 }}>
+      {isTeen && <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 24 }}>
         ℹ️ Help pings are saved through MORT&apos;s protected safety workflow. Push notifications and SMS are not implemented; contact emergency services directly for immediate danger.
-      </p>
+      </p>}
 
       {/* Custom ping form */}
       <div className="grid two" style={{marginBottom:24}}>
-        <div className="card">
+        {isTeen && <div className="card">
             <h3 style={{marginBottom:16}}>📍 Send a custom help ping</h3>
             <form action={safetyPing} className="form">
               <input type="hidden" name="status" value="needs_help" />
@@ -89,7 +110,7 @@ export default async function Safety({ searchParams }: { searchParams?: Promise<
               </label>
             <SubmitButton full pendingLabel="Sending…">Send ping</SubmitButton>
           </form>
-        </div>
+        </div>}
 
         <div style={{display:'flex',flexDirection:'column',gap:16}}>
           <div className="card">
@@ -117,7 +138,7 @@ export default async function Safety({ searchParams }: { searchParams?: Promise<
       </div>
 
       {/* Ping history */}
-      <div className="card">
+      {isTeen && <div className="card">
         <h3 style={{marginBottom:16}}>Recent safety pings</h3>
         {pingsError ? (
           <p role="alert">Safety history could not be loaded. Refresh and try again.</p>
@@ -145,7 +166,7 @@ export default async function Safety({ searchParams }: { searchParams?: Promise<
             })}
           </div>
         )}
-      </div>
+      </div>}
     </>
   )
 }

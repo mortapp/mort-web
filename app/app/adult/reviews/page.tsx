@@ -33,10 +33,10 @@ export default async function AdultReviews() {
           {reviews.map((review: any) => (
             <div className="card" key={review.id}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                <h3>{review.title || 'Job review'}</h3>
+                <h3>Job review</h3>
                 {review.rating != null && <Status value={`${review.rating}`} />}
               </div>
-              <p style={{ marginTop: 8, fontSize: 14 }}>{review.comment || review.body || 'No written comment.'}</p>
+              <p style={{ marginTop: 8, fontSize: 14 }}>Production reviews store a rating only. Written comments are not enabled on this catalog.</p>
             </div>
           ))}
         </div>

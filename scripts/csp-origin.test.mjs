@@ -79,6 +79,20 @@ test('local development may use a loopback Supabase URL, but preview and product
   )
 })
 
+test('retired Supabase project is refused in every environment', async () => {
+  const cspOrigin = await import('../lib/supabase/csp-origin.mjs')
+  for (const environment of ['production', 'preview', 'development', '']) {
+    assert.throws(
+      () => cspOrigin.getSupabaseOrigin('https://rakjydmgwwgtdislanbt.supabase.co', environment),
+      /retired Supabase project|production Supabase origin/i,
+    )
+  }
+  assert.equal(
+    cspOrigin.getCspSupabaseOrigin('https://rakjydmgwwgtdislanbt.supabase.co', 'preview'),
+    null,
+  )
+})
+
 test('preview CSP omits the production Supabase origin instead of failing the build', async () => {
   const cspOrigin = await import('../lib/supabase/csp-origin.mjs')
   assert.equal(typeof cspOrigin.getCspSupabaseOrigin, 'function')

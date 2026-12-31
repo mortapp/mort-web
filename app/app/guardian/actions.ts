@@ -1,5 +1,6 @@
 'use server'
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { requireRole } from '@/lib/auth'
 
 function v(fd: FormData, k: string) {
@@ -15,7 +16,9 @@ export async function unlinkGuardian(formData: FormData) {
   const { supabase, profile } = await requireRole(['guardian', 'teen', 'admin'])
   const linkId = v(formData, 'link_id')
   const returnTo = profile?.role === 'teen' ? '/app/verify' : '/app/guardian'
-  if (!linkId) redirect(`${returnTo}?message=${encodeURIComponent('Missing guardian connection.')}`)
+  if (!linkId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(linkId)) {
+    redirect(`${returnTo}?message=${encodeURIComponent('Invalid guardian link.')}`)
+  }
 
   const { data, error } = await supabase.rpc('unlink_guardian', { p_link_id: linkId })
   if (error) redirect(`${returnTo}?message=${encodeURIComponent(`Unlink failed: ${error.message}`)}`)
@@ -23,6 +26,8 @@ export async function unlinkGuardian(formData: FormData) {
     redirect(`${returnTo}?message=${encodeURIComponent(data.message || data.code || 'The backend rejected this unlink request.')}`)
   }
 
+  revalidatePath('/app/guardian')
+  revalidatePath('/app/verify')
   redirect(`${returnTo}?message=${encodeURIComponent('Guardian connection unlinked. Historical records are kept, and oversight for that link has ended.')}`)
 }
 

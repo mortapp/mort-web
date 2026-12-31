@@ -4,6 +4,7 @@ import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, EmptyState, JobCard, CategoryTile } from '@/components/ui'
 import { normalizeJobCategory, jobCategoryLabel, JOB_CATEGORIES } from '@/lib/categories'
 import { listTeenOpenJobs } from '@/lib/teen-job-feed'
+import { sanitizeJobSearch } from '@/lib/search.mjs'
 export const dynamic = 'force-dynamic'
 
 const FEATURED_CATEGORIES = JOB_CATEGORIES.map((c) => c.value)
@@ -13,7 +14,7 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
   const sp = await searchParams
   const rawCategory = sp?.category
   const category = normalizeJobCategory(rawCategory)
-  const q = sp?.q
+  const q = sanitizeJobSearch(sp?.q || '')
 
   // Guardian pause state lives on the profile (guardian_paused), maintained by
   // the guarded mort_set_guardian_pause_v1 RPC.
@@ -52,6 +53,7 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
       {/* Search */}
       <div className="card" style={{marginBottom:24}}>
         <form style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'flex-end'}}>
+          {category && <input type="hidden" name="category" value={category} />}
           <label style={{flex:1,minWidth:200}}>
             Search jobs
             <input name="q" placeholder="Dog walking, tutoring, lawn..." defaultValue={q||''} />
@@ -72,7 +74,7 @@ export default async function Jobs({ searchParams }: { searchParams?: Promise<Re
               label={jobCategoryLabel(c)}
               count={counts[c] || 0}
               active={category === c}
-              href={`/app/teen/jobs?category=${encodeURIComponent(c)}`}
+              href={q ? `/app/teen/jobs?category=${encodeURIComponent(c)}&q=${encodeURIComponent(q)}` : `/app/teen/jobs?category=${encodeURIComponent(c)}`}
             />
           ))}
         </div>

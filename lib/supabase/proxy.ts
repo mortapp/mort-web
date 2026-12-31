@@ -2,6 +2,13 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getSupabaseOrigin } from '@/lib/supabase/csp-origin.mjs'
 import { dashboardHomeForRole, isAppPath, requiredRolesForPath } from '@/lib/route-access.mjs'
+import {
+  isBusinessPath,
+  isPersonalEmail,
+  isTeenPath,
+  personalEmailTransferPath,
+  rewriteNextForEmail,
+} from '@/lib/school-email.mjs'
 
 function loginRedirect(request: NextRequest, pathname: string, search: string) {
   const loginUrl = request.nextUrl.clone()
@@ -57,6 +64,36 @@ export async function updateSession(request: NextRequest, originalAppPath?: stri
 
   if (isAppPath(pathname) && !user) {
     return loginRedirect(request, pathname, request.nextUrl.search)
+  }
+
+  if (user && isPersonalEmail(user.email)) {
+    if (pathname === '/app/onboarding') {
+      const requestedNext = request.nextUrl.searchParams.get('next')
+      if (requestedNext && isTeenPath(requestedNext)) {
+        const redirectUrl = request.nextUrl.clone()
+        redirectUrl.searchParams.set('next', rewriteNextForEmail(requestedNext, user.email))
+        redirectUrl.searchParams.set('transferred', 'personal_email')
+        return NextResponse.redirect(redirectUrl)
+      }
+    }
+
+    if (isTeenPath(pathname) || isBusinessPath(pathname)) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role, account_status, onboarding_completed_at')
+        .eq('id', user.id)
+        .maybeSingle()
+      const adultBusinessAlias = isBusinessPath(pathname) && (profile?.role === 'adult' || profile?.role === 'admin')
+      if (!adultBusinessAlias) {
+        const destination = personalEmailTransferPath({
+          email: user.email,
+          profileRole: profile?.role,
+          onboardingCompleted: Boolean(profile?.onboarding_completed_at),
+          accountStatus: profile?.account_status,
+        })
+        if (destination) return NextResponse.redirect(new URL(destination, request.nextUrl.origin))
+      }
+    }
   }
 
   const requiredRoles = requiredRolesForPath(pathname)
