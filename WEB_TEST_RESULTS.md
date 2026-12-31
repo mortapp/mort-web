@@ -3,7 +3,7 @@
 **Date:** 2026-12-31  
 **Branch:** `cursor/mort-web-dashboards-qa-bc4e`  
 **Pass:** Founder UI consistency and teen school-email policy  
-**Commit tested:** working tree after merge `cb7c7ca`
+**Commit tested:** `b4d91b16467047a1f14ff4fe84bb28728441d60c`
 
 Commands were run locally in this workspace. No production credentials were used. Build used a publishable placeholder key. Skipped tests were not counted as passes.
 
