@@ -26,6 +26,7 @@ export default async function AdultJobDetail({ params, searchParams }: { params:
   const appIds = (apps || []).map((a: any) => a.id)
   const { data: proofRows, error: proofError } = appIds.length
     ? await supabase.from('proof_uploads').select('*').in('application_id', appIds).order('created_at', { ascending: false })
+      .order('id', { ascending: false })
     : { data: [] as any[], error: null }
 
   const proofByApp: Record<string, any[]> = {}
