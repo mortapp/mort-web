@@ -13,7 +13,7 @@ export function CategoryPicker({ name, defaultValue = 'pet_care' }: Props) {
 
   return (
     <fieldset className="category-picker">
-      <legend className="sr-only">Choose one job category</legend>
+      <legend>Choose one job category</legend>
       <input type="hidden" name={name} value={selected} />
       <div className="category-picker-options">
         {JOB_CATEGORIES.map((opt) => {
