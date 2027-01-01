@@ -28,6 +28,24 @@ test('adult journey pages cover posting, applicants, assignments, proof review, 
   assert.match(read('../app/app/adult/actions.ts'), /complete_job_after_proof/)
 })
 
+
+test('adult job posting form is grouped, accessible, and privacy-conscious without changing publish controls', () => {
+  const page = read('../app/app/adult/post-job/page.tsx')
+  const picker = read('../components/category-picker.tsx')
+  const actions = read('../app/app/adult/actions.ts')
+  assert.match(page, /<fieldset className="post-job-section">/)
+  assert.ok(page.includes('<legend><span>01</span> Job details</legend>'))
+  assert.ok(page.includes('<legend><span>02</span> Area and timing</legend>'))
+  assert.ok(page.includes('<legend><span>03</span> Pay and age range</legend>'))
+  assert.match(page, /aria-label="Create a job listing"/)
+  assert.match(page, /street addresses, phone numbers, email addresses, or payment handles/)
+  assert.match(page, /Area only — no exact address or map pin/)
+  assert.match(picker, /aria-pressed={active}/)
+  assert.ok(actions.includes("requireRole(['adult'])"))
+  assert.match(actions, /save_job_draft_or_publish/)
+  assert.ok(actions.includes('teenMinAge < 13 || teenMaxAge > 17'))
+})
+
 test('guardian journey keeps payment authorization separate and wires consent plus unlink', () => {
   const guardian = read('../app/app/guardian/page.tsx')
   const payments = read('../app/app/guardian/payments/page.tsx')
