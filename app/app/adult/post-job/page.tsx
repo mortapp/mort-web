@@ -18,7 +18,7 @@ export default async function PostJob({ searchParams }: { searchParams?: Promise
       <PageHeaderWithActions
         title="Post a job"
         eyebrow="Adult / business"
-        description="Create a clear local listing. You can review the details before publishing."
+        description="Create a clear local listing. Check each section before you publish."
       >
         <Status value={profile?.verification_status} />
         <Link href="/app/adult" className="btn ghost">Back to adult home</Link>
@@ -98,7 +98,7 @@ export default async function PostJob({ searchParams }: { searchParams?: Promise
             <div className="post-job-field-grid">
               <label>
                 Pay amount (USD)
-                <input name="pay_amount" placeholder="e.g. 25" type="number" min="1" max="10000" step="0.01" inputMode="decimal" />
+                <input name="pay_amount" placeholder="e.g. 25" type="number" min="1" step="0.01" inputMode="decimal" />
                 <span className="field-hint">Enter the amount in dollars. This field is optional.</span>
               </label>
               <label>
