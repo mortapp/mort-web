@@ -21,7 +21,7 @@ test('teen saved jobs resolve through the paginated marketplace feed, not the hi
   const saved = read('../app/app/teen/saved/page.tsx')
   const feed = read('../lib/teen-job-feed.ts')
   assert.match(saved, /select\('job_id'\)/)
-  assert.match(saved, /listTeenSavedOpenJobs\(supabase, savedIds\)/)
+  assert.match(saved, /listTeenOpenJobsByIds\(supabase, savedIds\)/)
   assert.doesNotMatch(saved, /select\('job_id, jobs\(\*\)'\)/)
   assert.match(feed, /p_cursor_value: cursorValue/)
   assert.match(feed, /p_cursor_id: cursorId/)
