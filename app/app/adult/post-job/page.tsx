@@ -46,7 +46,7 @@ export default async function PostJob({ searchParams }: { searchParams?: Promise
               <h2>Tell people what help you need</h2>
               <p>Clear details help applicants understand the task, timing, and pay.</p>
             </div>
-            <span className="post-job-step">1 listing</span>
+            <span className="post-job-step">One page</span>
           </div>
 
           <fieldset className="post-job-section">
