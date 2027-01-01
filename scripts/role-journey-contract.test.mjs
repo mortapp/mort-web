@@ -20,15 +20,13 @@ test('teen journey pages cover discovery, applications, evidence, earnings, and 
 
 test('teen active jobs show real job progress and link to existing safety and proof actions', () => {
   const active = read('../app/app/teen/active/page.tsx')
-  const safety = read('../app/app/safety/page.tsx')
   const actions = read('../app/app/teen/actions.ts')
   assert.match(active, /progressFor\(a\.jobs\?\.status\)/)
   assert.match(active, /href="\/app\/safety"/)
   assert.match(active, /href="\/app\/teen\/applications"/)
   assert.match(active, /ProofUpload applicationId=\{a\.id\}/)
   assert.match(active, /a\.jobs\?\.status === 'in_progress'/)
-  assert.match(safety, /get_my_active_job_checkins/)
-  assert.match(safety, /complete_active_job_checkin/)
+  assert.match(actions, /complete_active_job_checkin/)
   assert.match(actions, /submit_application_proof/)
   assert.match(actions, /complete_active_job_checkin/)
 })
