@@ -33,10 +33,9 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
         <Link href="/app/teen/jobs" className="btn ghost">← Back to jobs</Link>
       </PageHeaderWithActions>
 
-      <Toast message={sp?.message} />
+      <Toast message={sp?.error || sp?.message} variant={sp?.error ? 'error' : 'default'} />
 
       <div className="grid two" style={{gap:24,alignItems:'start'}}>
-        {/* Job info */}
         <div style={{display:'flex',flexDirection:'column',gap:16}}>
           <div className="card">
             <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:16}}>
@@ -82,23 +81,25 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             </div>
           </div>
 
-          {/* Safety notice */}
           <div className="card info-card">
             <h4 style={{marginBottom:8}}>🛡️ Safety reminder</h4>
-            <p style={{fontSize:13}}>Always check in when you arrive and when you finish. Never share personal contact info outside MORT. If anything feels wrong, use the SOS button.</p>
+            <p style={{fontSize:13}}>Keep communication in MORT, use the Safety Center check-ins for assigned work, and never share personal contact information outside the platform. If you feel unsafe, use the SOS option.</p>
           </div>
         </div>
 
-        {/* Apply panel */}
         <div style={{display:'flex',flexDirection:'column',gap:16}}>
           <div className="card highlight">
             <h3 style={{marginBottom:8}}>Apply for this job</h3>
-            <p style={{fontSize:14,marginBottom:20}}>Write a short message to the adult. Tell them why you&apos;re a good fit.</p>
+            <p style={{fontSize:14,marginBottom:20}}>Write a short message to the adult. Check the schedule before you apply.</p>
             <form action={applyToJob} className="form">
               <input type="hidden" name="job_id" value={job.id} />
               <label>
                 Message to adult
-                <textarea name="note" placeholder="I can do this job. I have experience with..." style={{minHeight:120}} />
+                <textarea name="note" placeholder="Share relevant experience or why this job interests you." style={{minHeight:120}} />
+              </label>
+              <label style={{display:'grid',gridTemplateColumns:'20px minmax(0, 1fr)',alignItems:'start',gap:10,fontSize:13,lineHeight:1.5}}>
+                <input type="checkbox" name="availability_confirmed" required style={{width:18,height:18,marginTop:2}} />
+                <span>I checked the posted schedule and can meet the listed timing. If my availability changes, I&apos;ll update the adult through MORT.</span>
               </label>
               <SubmitButton full size="lg" pendingLabel="Applying…">Apply for job</SubmitButton>
             </form>
