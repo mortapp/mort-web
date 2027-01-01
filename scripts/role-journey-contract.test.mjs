@@ -41,6 +41,8 @@ test('teen active jobs show real job progress and link to existing safety and pr
   assert.match(active, /a\.jobs\?\.status === 'in_progress'/)
   assert.match(active, /status === 'cancelled'/)
   assert.match(active, /Status unavailable/)
+  assert.match(active, /progress\.showSteps &&/)
+  assert.match(active, /showSteps: false/)
   assert.match(actions, /complete_active_job_checkin/)
   assert.match(actions, /submit_application_proof/)
   assert.match(actions, /complete_active_job_checkin/)
