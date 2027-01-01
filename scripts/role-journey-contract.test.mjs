@@ -17,6 +17,15 @@ test('teen journey pages cover discovery, applications, evidence, earnings, and 
   assert.match(read('../app/app/teen/saved/page.tsx'), /savedError/)
 })
 
+test('teen job applications require an explicit schedule confirmation on the server', () => {
+  const page = read('../app/app/teen/jobs/[id]/page.tsx')
+  const actions = read('../app/app/teen/actions.ts')
+  assert.match(page, /name="availability_confirmed" required/)
+  assert.match(actions, /v\(formData, 'availability_confirmed'\) !== 'on'/)
+  assert.match(actions, /Please confirm that the posted schedule works for you before applying/)
+  assert.match(actions, /p_availability_confirmed: true/)
+  assert.match(page, /sp\?\.error \|\| sp\?\.message/)
+})
 
 test('teen active jobs show real job progress and link to existing safety and proof actions', () => {
   const active = read('../app/app/teen/active/page.tsx')
@@ -43,7 +52,6 @@ test('adult journey pages cover posting, applicants, assignments, proof review, 
   assert.match(read('../app/app/adult/actions.ts'), /review_application_proof/)
   assert.match(read('../app/app/adult/actions.ts'), /complete_job_after_proof/)
 })
-
 
 test('adult job posting form is grouped, accessible, and privacy-conscious without changing publish controls', () => {
   const page = read('../app/app/adult/post-job/page.tsx')
