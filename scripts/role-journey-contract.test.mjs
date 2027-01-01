@@ -66,6 +66,16 @@ test('teen active jobs show real job progress and link to existing safety and pr
   assert.match(actions, /complete_active_job_checkin/)
 })
 
+test('adult proof review only acts on latest submitted proof and completion requires approval', () => {
+  const page = read('../app/app/adult/jobs/[id]/page.tsx')
+  assert.match(page, /order\('created_at', \{ ascending: false \}\)/)
+  assert.match(page, /order\('id', \{ ascending: false \}\)/)
+  assert.match(page, /latestProof\?\.status === 'submitted'/)
+  assert.match(page, /latestProof\?\.status === 'approved'/)
+  assert.match(page, /proof_id" value=\{latestProof\.id\}/)
+  assert.doesNotMatch(page, /proofByApp\[a\.id\]\[0\]\.id/)
+})
+
 test('adult journey pages cover posting, applicants, assignments, proof review, and completion', () => {
   assert.match(read('../app/app/adult/post-job/page.tsx'), /postJob/)
   assert.match(read('../app/app/adult/applications/page.tsx'), /setApplicationStatus/)
