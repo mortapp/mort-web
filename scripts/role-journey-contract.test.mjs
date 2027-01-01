@@ -28,6 +28,7 @@ test('teen saved jobs resolve through the paginated marketplace feed, not the hi
   assert.match(feed, /p_cursor_id: cursorId/)
   assert.match(feed, /sanitizeTeenJob/)
   assert.match(feed, /pages < 20/)
+  assert.match(feed, /listTeenOpenJobsByIds\(supabase, \[jobId\]\)/)
 })
 
 test('teen active jobs show real job progress and link to existing safety and proof actions', () => {
