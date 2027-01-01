@@ -31,6 +31,7 @@ test('teen job applications require an explicit schedule confirmation on the ser
 test('teen job feed suppresses free-form location text that could expose an exact address', () => {
   const feed = read('../lib/teen-job-feed.ts')
   const detail = read('../app/app/teen/jobs/[id]/page.tsx')
+  const saved = read('../app/app/teen/saved/page.tsx')
   assert.match(feed, /map\(\(job\) => \(\{ \.\.\.job, location_text: null \}\)\)/)
   assert.doesNotMatch(detail, /job\.location_text/)
   assert.match(detail, /description=\{\`\$\{job\.city\}, \$\{job\.state\}\`\}/)
