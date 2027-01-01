@@ -1,7 +1,7 @@
 import { requireRole } from '@/lib/auth'
 import { centsToDollars } from '@/lib/money'
 import { PageHeaderWithActions, EmptyState, JobCard } from '@/components/ui'
-import { listTeenSavedOpenJobs } from '@/lib/teen-job-feed'
+import { listTeenOpenJobsByIds } from '@/lib/teen-job-feed'
 export const dynamic = 'force-dynamic'
 
 export default async function Saved() {
@@ -17,7 +17,7 @@ export default async function Saved() {
 
   const savedIds = (saved || []).map((item: { job_id: string }) => item.job_id)
   const feed = !savedError && savedIds.length
-    ? await listTeenSavedOpenJobs(supabase, savedIds)
+    ? await listTeenOpenJobsByIds(supabase, savedIds)
     : { jobs: [], missingIds: [], incomplete: false, error: null }
   const loadError = savedError || feed.error
   const items = feed.jobs || []
