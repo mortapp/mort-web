@@ -186,3 +186,6 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 .phoneDraftNote { margin: 4px 4px 12px !important; color: var(--muted); font-size: 10px; line-height: 1.4; }
 @keyframes phoneAudienceEnter { from { opacity: .72; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .phoneAdult { animation: none; } }
+
+/* Make the interactive phone preview unmistakably demonstrative, not a live job feed. */
+.previewNote { max-width: 34ch; margin: 0 0 2px; color: var(--muted); font-size: 12px; font-weight: 650; line-height: 1.4; text-align: center; }
