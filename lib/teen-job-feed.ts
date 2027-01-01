@@ -7,6 +7,7 @@ export type TeenJobFeedItem = {
   category?: string | null
   city?: string | null
   state?: string | null
+  // Deliberately null in teen-facing results: free-form location text can contain an exact address.
   location_text?: string | null
   status?: string | null
   pay_label?: string | null
@@ -28,7 +29,10 @@ export async function listTeenOpenJobs(
   })
   if (error) return { jobs: [] as TeenJobFeedItem[], error: error.message, code: error.code }
   if (!data?.ok) return { jobs: [] as TeenJobFeedItem[], error: data?.code || 'Job feed unavailable', code: data?.code }
-  return { jobs: (data.items || []) as TeenJobFeedItem[], error: null, code: null }
+  // The adult-entered free-form location field is not safe to expose to teens:
+  // it may accidentally contain a street address or other identifying detail.
+  const jobs = ((data.items || []) as TeenJobFeedItem[]).map((job) => ({ ...job, location_text: null }))
+  return { jobs, error: null, code: null }
 }
 
 export async function getTeenOpenJob(supabase: SupabaseClient, jobId: string) {
