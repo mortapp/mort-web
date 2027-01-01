@@ -235,6 +235,7 @@ export function MortMarketingHome({ isSignedIn = false }: { isSignedIn?: boolean
             role="group"
             aria-label={role === 'teen' ? 'Illustrative teen job-search app preview' : 'Illustrative adult job-posting app preview'}
           >
+            <p className={ui.previewNote}>Interactive demo · sample data only · no application is sent</p>
             <div className={`phone${role === 'adult' ? ` ${ui.phoneAdult}` : ''}`} data-audience={role} key={role}>
               {role === 'teen' ? (
                 <>
