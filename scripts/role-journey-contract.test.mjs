@@ -35,6 +35,7 @@ test('teen job feed suppresses free-form location text that could expose an exac
   assert.match(feed, /map\(\(job\) => \(\{ \.\.\.job, location_text: null \}\)\)/)
   assert.doesNotMatch(detail, /job\.location_text/)
   assert.match(detail, /description=\{\`\$\{job\.city\}, \$\{job\.state\}\`\}/)
+  assert.doesNotMatch(saved, /locationText=/)
 })
 
 test('teen active jobs show real job progress and link to existing safety and proof actions', () => {
