@@ -46,7 +46,7 @@ export async function listTeenOpenJobs(
  * the same approved marketplace feed and follow its cursor until all IDs are
  * found, the feed ends, or the defensive page cap is reached.
  */
-export async function listTeenSavedOpenJobs(supabase: SupabaseClient, savedJobIds: string[]) {
+export async function listTeenOpenJobsByIds(supabase: SupabaseClient, savedJobIds: string[]) {
   const uniqueIds = [...new Set(savedJobIds.filter(Boolean))]
   if (!uniqueIds.length) return { jobs: [] as TeenJobFeedItem[], missingIds: [] as string[], incomplete: false, error: null }
 
@@ -104,7 +104,7 @@ export async function listTeenSavedOpenJobs(supabase: SupabaseClient, savedJobId
 }
 
 export async function getTeenOpenJob(supabase: SupabaseClient, jobId: string) {
-  const feed = await listTeenOpenJobs(supabase, { limit: 50 })
+  const feed = await listTeenOpenJobsByIds(supabase, [jobId])
   if (feed.error) return { job: null, error: feed.error }
-  return { job: feed.jobs.find((job) => job.id === jobId) || null, error: null }
+  return { job: feed.jobs[0] || null, error: null }
 }
