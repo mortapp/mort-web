@@ -77,7 +77,9 @@ export default async function AdultJobDetail({ params, searchParams }: { params:
         </div>
       ) : appsError ? null : (
         <div className="grid two">
-          {(apps || []).map((a: any) => (
+          {(apps || []).map((a: any) => {
+            const latestProof = (proofByApp[a.id] || [])[0]
+            return (
             <div className="application-card" key={a.id}>
               <div className="application-card-header">
                 <div style={{ display: 'flex', gap: 10 }}>
@@ -98,6 +100,7 @@ export default async function AdultJobDetail({ params, searchParams }: { params:
                     {proofByApp[a.id].map((p: any) => (
                       <div key={p.id} style={{ fontSize: 12.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, border: '1px solid var(--border)', borderRadius: 10, padding: '8px 10px' }}>
                         <span style={{ color: 'var(--muted2)' }}>{p.note || 'Proof file'} · {new Date(p.created_at).toLocaleDateString()}</span>
+                        <Status value={p.status || 'submitted'} />
                         {signedUrls[p.id]
                           ? <a href={signedUrls[p.id]} target="_blank" rel="noreferrer" className="btn sm ghost">View</a>
                           : <span className="status muted">Unavailable</span>}
@@ -116,14 +119,16 @@ export default async function AdultJobDetail({ params, searchParams }: { params:
                           <SubmitButton name="action" value="resubmission_requested" variant="ghost" size="sm" pendingLabel="Saving…">Request resubmission</SubmitButton>
                         </form>
                       ))}
-                      {proofByApp[a.id][0] && (
+                      {latestProof?.status === 'approved' ? (
                         <form action={completeJobAfterProof}>
                           <input type="hidden" name="job_id" value={job.id} />
                           <input type="hidden" name="application_id" value={a.id} />
-                          <input type="hidden" name="proof_id" value={proofByApp[a.id][0].id} />
-                          <SubmitButton size="sm" pendingLabel="Completing…">Complete job after proof</SubmitButton>
+                          <input type="hidden" name="proof_id" value={latestProof.id} />
+                          <SubmitButton size="sm" pendingLabel="Completing…">Complete job after approved proof</SubmitButton>
                         </form>
-                      )}
+                      ) : latestProof ? (
+                        <p className="muted" style={{ fontSize: 12.5 }}>Job completion becomes available after the latest proof is approved.</p>
+                      ) : null}
                     </div>
                   )}
                 </div>
@@ -139,7 +144,8 @@ export default async function AdultJobDetail({ params, searchParams }: { params:
                 </form>
               ) : <p className="muted">{profile?.role === 'admin' ? 'Administrator view is read-only; decisions are restricted to the job poster.' : 'No application decision is available in this status.'}</p>}
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </>
