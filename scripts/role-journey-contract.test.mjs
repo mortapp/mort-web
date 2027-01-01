@@ -17,6 +17,37 @@ test('teen journey pages cover discovery, applications, evidence, earnings, and 
   assert.match(read('../app/app/teen/saved/page.tsx'), /savedError/)
 })
 
+
+test('teen saved jobs resolve through the paginated marketplace feed, not the hidden jobs table', () => {
+  const saved = read('../app/app/teen/saved/page.tsx')
+  const feed = read('../lib/teen-job-feed.ts')
+  assert.match(saved, /select\('job_id'\)/)
+  assert.match(saved, /listTeenOpenJobsByIds\(supabase, savedIds\)/)
+  assert.doesNotMatch(saved, /select\('job_id, jobs\(\*\)'\)/)
+  assert.match(feed, /p_cursor_value: cursorValue/)
+  assert.match(feed, /p_cursor_id: cursorId/)
+  assert.match(feed, /sanitizeTeenJob/)
+  assert.match(feed, /pages < 20/)
+  assert.match(feed, /listTeenOpenJobsByIds\(supabase, \[jobId\]\)/)
+})
+
+test('teen active jobs show real job progress and link to existing safety and proof actions', () => {
+  const active = read('../app/app/teen/active/page.tsx')
+  const actions = read('../app/app/teen/actions.ts')
+  assert.match(active, /progressFor\(a\.jobs\?\.status\)/)
+  assert.match(active, /href="\/app\/safety"/)
+  assert.match(active, /href="\/app\/teen\/applications"/)
+  assert.match(active, /ProofUpload applicationId=\{a\.id\}/)
+  assert.match(active, /a\.jobs\?\.status === 'in_progress'/)
+  assert.match(active, /status === 'cancelled'/)
+  assert.match(active, /Status unavailable/)
+  assert.match(active, /progress\.showSteps &&/)
+  assert.match(active, /showSteps: false/)
+  assert.match(actions, /complete_active_job_checkin/)
+  assert.match(actions, /submit_application_proof/)
+  assert.match(actions, /complete_active_job_checkin/)
+})
+
 test('adult journey pages cover posting, applicants, assignments, proof review, and completion', () => {
   assert.match(read('../app/app/adult/post-job/page.tsx'), /postJob/)
   assert.match(read('../app/app/adult/applications/page.tsx'), /setApplicationStatus/)
