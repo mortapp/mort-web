@@ -58,12 +58,23 @@ export async function listTeenSavedOpenJobs(supabase: SupabaseClient, savedJobId
   let pages = 0
 
   while (hasMore && found.size < wanted.size && pages < 20) {
-    const args: Record<string, unknown> = { p_keyword: '', p_category: null, p_sort: 'newest', p_limit: 50 }
-    if (cursorValue && cursorId) {
-      args.p_cursor_value = cursorValue
-      args.p_cursor_id = cursorId
-    }
-    const { data, error } = await supabase.rpc('list_open_jobs_page', args)
+    const { data, error } = await supabase.rpc('list_open_jobs_page', {
+      p_keyword: '',
+      p_category: null,
+      p_minimum_pay_cents: null,
+      p_payment_type: null,
+      p_schedule_type: null,
+      p_verification_requirement: null,
+      p_requires_guardian_approval: null,
+      p_work_environment: null,
+      p_city: null,
+      p_state: null,
+      p_transportation_methods: null,
+      p_sort: 'newest',
+      p_cursor_value: cursorValue,
+      p_cursor_id: cursorId,
+      p_limit: 50,
+    })
     if (error) return { jobs: [] as TeenJobFeedItem[], missingIds: uniqueIds, incomplete: false, error: error.message }
     if (!data?.ok) return { jobs: [] as TeenJobFeedItem[], missingIds: uniqueIds, incomplete: false, error: data?.code || 'Saved jobs could not be loaded.' }
 
