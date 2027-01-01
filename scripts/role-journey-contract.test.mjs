@@ -17,6 +17,18 @@ test('teen journey pages cover discovery, applications, evidence, earnings, and 
   assert.match(read('../app/app/teen/saved/page.tsx'), /savedError/)
 })
 
+test('teen saved jobs resolve through the paginated marketplace feed, not the hidden jobs table', () => {
+  const saved = read('../app/app/teen/saved/page.tsx')
+  const feed = read('../lib/teen-job-feed.ts')
+  assert.match(saved, /select\('job_id'\)/)
+  assert.match(saved, /listTeenSavedOpenJobs\(supabase, savedIds\)/)
+  assert.doesNotMatch(saved, /select\('job_id, jobs\(\*\)'\)/)
+  assert.match(feed, /p_cursor_value: cursorValue/)
+  assert.match(feed, /p_cursor_id: cursorId/)
+  assert.match(feed, /sanitizeTeenJob/)
+  assert.match(feed, /pages < 20/)
+})
+
 test('teen job applications require an explicit schedule confirmation on the server', () => {
   const page = read('../app/app/teen/jobs/[id]/page.tsx')
   const actions = read('../app/app/teen/actions.ts')
