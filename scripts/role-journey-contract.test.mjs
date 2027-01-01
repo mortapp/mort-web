@@ -17,6 +17,41 @@ test('teen journey pages cover discovery, applications, evidence, earnings, and 
   assert.match(read('../app/app/teen/saved/page.tsx'), /savedError/)
 })
 
+test('teen saved jobs resolve through the paginated marketplace feed, not the hidden jobs table', () => {
+  const saved = read('../app/app/teen/saved/page.tsx')
+  const feed = read('../lib/teen-job-feed.ts')
+  assert.match(saved, /select\('job_id'\)/)
+  assert.match(saved, /listTeenOpenJobsByIds\(supabase, savedIds\)/)
+  assert.doesNotMatch(saved, /select\('job_id, jobs\(\*\)'\)/)
+  assert.match(feed, /p_cursor_value: cursorValue/)
+  assert.match(feed, /p_cursor_id: cursorId/)
+  assert.match(feed, /sanitizeTeenJob/)
+  assert.match(feed, /pages < 20/)
+  assert.match(feed, /listTeenOpenJobsByIds\(supabase, \[jobId\]\)/)
+})
+
+test('teen job applications require an explicit schedule confirmation on the server', () => {
+  const page = read('../app/app/teen/jobs/[id]/page.tsx')
+  const actions = read('../app/app/teen/actions.ts')
+  assert.match(page, /name="availability_confirmed" required/)
+  assert.match(actions, /v\(formData, 'availability_confirmed'\) !== 'on'/)
+  assert.match(actions, /Please confirm that the posted schedule works for you before applying/)
+  assert.match(actions, /p_availability_confirmed: true/)
+  assert.match(page, /sp\?\.error \|\| sp\?\.message/)
+})
+
+
+test('teen job feed suppresses free-form location text that could expose an exact address', () => {
+  const feed = read('../lib/teen-job-feed.ts')
+  const detail = read('../app/app/teen/jobs/[id]/page.tsx')
+  const saved = read('../app/app/teen/saved/page.tsx')
+  assert.match(feed, /function sanitizeTeenJob/)
+  assert.match(feed, /return \{ \.\.\.job, location_text: null \}/)
+  assert.match(feed, /map\(sanitizeTeenJob\)/)
+  assert.doesNotMatch(detail, /job\.location_text/)
+  assert.match(detail, /description=\{\`\$\{job\.city\}, \$\{job\.state\}\`\}/)
+  assert.doesNotMatch(saved, /locationText=/)
+})
 
 test('teen saved jobs resolve through the paginated marketplace feed, not the hidden jobs table', () => {
   const saved = read('../app/app/teen/saved/page.tsx')
@@ -58,7 +93,6 @@ test('adult journey pages cover posting, applicants, assignments, proof review, 
   assert.match(read('../app/app/adult/actions.ts'), /review_application_proof/)
   assert.match(read('../app/app/adult/actions.ts'), /complete_job_after_proof/)
 })
-
 
 test('adult job posting form is grouped, accessible, and privacy-conscious without changing publish controls', () => {
   const page = read('../app/app/adult/post-job/page.tsx')

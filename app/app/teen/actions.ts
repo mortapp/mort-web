@@ -13,6 +13,9 @@ export async function applyToJob(formData: FormData) {
   const job_id = v(formData,'job_id')
   const note = v(formData,'note')
   if (!job_id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(job_id)) redirectTo('/app/teen/jobs', 'Missing job.')
+  if (v(formData, 'availability_confirmed') !== 'on') {
+    redirectError(`/app/teen/jobs/${job_id}`, 'Please confirm that the posted schedule works for you before applying.')
+  }
 
   const { data, error } = await supabase.rpc('submit_job_application', {
     p_job_id: job_id,
@@ -20,8 +23,8 @@ export async function applyToJob(formData: FormData) {
     p_availability_confirmed: true,
     p_portfolio_ids: [],
   })
-  if (error) redirectTo(`/app/teen/jobs/${job_id}`, error.message)
-  if (!data?.ok) redirectTo(`/app/teen/jobs/${job_id}`, rpcText(data, 'Application was not submitted.'))
+  if (error) redirectError(`/app/teen/jobs/${job_id}`, error.message)
+  if (!data?.ok) redirectError(`/app/teen/jobs/${job_id}`, rpcText(data, 'Application was not submitted.'))
   revalidatePath('/app/teen/applications')
   redirectTo('/app/teen/applications', data?.message || 'Application submitted')
 }
@@ -33,8 +36,8 @@ export async function saveJob(formData: FormData) {
   // Production model: saved_jobs is a simple (user_id, job_id) table and
   // saving goes through the guarded RPC (idempotent).
   const { data, error } = await supabase.rpc('save_my_job_v1', { p_job_id: job_id })
-  if (error) redirectTo(`/app/teen/jobs/${job_id}`, error.message)
-  if (data?.ok !== true) redirectTo(`/app/teen/jobs/${job_id}`, data?.message || data?.code || 'Could not save the job.')
+  if (error) redirectError(`/app/teen/jobs/${job_id}`, error.message)
+  if (data?.ok !== true) redirectError(`/app/teen/jobs/${job_id}`, data?.message || data?.code || 'Could not save the job.')
   redirectTo(`/app/teen/jobs/${job_id}`, 'Saved job')
 }
 
