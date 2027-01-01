@@ -8,11 +8,11 @@ import { listMyJobApplications } from '@/lib/my-applications'
 export const dynamic = 'force-dynamic'
 
 function progressFor(status: string | undefined) {
-  if (status === 'completed') return { step: 3, label: 'Completed', detail: 'The job is marked complete.' }
-  if (status === 'in_progress') return { step: 2, label: 'In progress', detail: 'The job is underway. Follow the agreed plan and use your scheduled check-ins.' }
-  if (status === 'cancelled') return { step: 1, label: 'Cancelled', detail: 'This job was cancelled. Do not begin or travel for this job; contact MORT support if you need help.' }
-  if (status === 'filled' || status === 'open') return { step: 1, label: 'Accepted', detail: 'Your application was accepted. The job has not been marked in progress yet.' }
-  return { step: 1, label: 'Status unavailable', detail: 'MORT could not confirm this job status. Check the Safety Center and contact support before taking any next steps.' }
+  if (status === 'completed') return { step: 3, label: 'Completed', detail: 'The job is marked complete.', showSteps: true }
+  if (status === 'in_progress') return { step: 2, label: 'In progress', detail: 'The job is underway. Follow the agreed plan and use your scheduled check-ins.', showSteps: true }
+  if (status === 'cancelled') return { step: 1, label: 'Cancelled', detail: 'This job was cancelled. Do not begin or travel for this job; contact MORT support if you need help.', showSteps: false }
+  if (status === 'filled' || status === 'open') return { step: 1, label: 'Accepted', detail: 'Your application was accepted. The job has not been marked in progress yet.', showSteps: true }
+  return { step: 1, label: 'Status unavailable', detail: 'MORT could not confirm this job status. Check the Safety Center and contact support before taking any next steps.', showSteps: false }
 }
 
 export default async function Active({ searchParams }: { searchParams?: Promise<Record<string,string>> }) {
@@ -87,21 +87,26 @@ export default async function Active({ searchParams }: { searchParams?: Promise<
                 </div>
 
                 <div style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 14 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-                    <strong>Job progress</strong>
-                    <span style={{ color: 'var(--muted2)', fontSize: 12 }}>Step {progress.step} of 3</span>
-                  </div>
-                  <ol aria-label="Job progress" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, listStyle: 'none', padding: 0, margin: '0 0 12px' }}>
-                    {['Accepted', 'In progress', 'Completed'].map((label, index) => {
-                      const reached = index < progress.step
-                      const current = index === progress.step - 1
-                      return (
-                        <li key={label} aria-current={current ? 'step' : undefined} style={{ borderTop: `4px solid ${reached ? 'var(--primary)' : 'var(--line)'}`, paddingTop: 8, color: current ? 'var(--text)' : 'var(--muted2)', fontSize: 12, fontWeight: current ? 750 : 550 }}>
-                          {label}
-                        </li>
-                      )
-                    })}
-                  </ol>
+                  {progress.showSteps && (
+                    <>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
+                      <strong>Job progress</strong>
+                      <span style={{ color: 'var(--muted2)', fontSize: 12 }}>Step {progress.step} of 3</span>
+                    </div>
+                    <ol aria-label="Job progress" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, listStyle: 'none', padding: 0, margin: '0 0 12px' }}>
+                      {['Accepted', 'In progress', 'Completed'].map((label, index) => {
+                        const reached = index < progress.step
+                        const current = index === progress.step - 1
+                        return (
+                          <li key={label} aria-current={current ? 'step' : undefined} style={{ borderTop: `4px solid ${reached ? 'var(--primary)' : 'var(--line)'}`, paddingTop: 8, color: current ? 'var(--text)' : 'var(--muted2)', fontSize: 12, fontWeight: current ? 750 : 550 }}>
+                            {label}
+                          </li>
+                        )
+                      })}
+                    </ol>
+  
+                    </>
+                  )}
                   <p style={{ color: 'var(--muted2)', fontSize: 13 }}>{progress.detail}</p>
                 </div>
 
